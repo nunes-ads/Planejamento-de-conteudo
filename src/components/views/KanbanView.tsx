@@ -1,0 +1,219 @@
+import { useState } from 'react';
+import { Calendar, Clock, GripVertical, Plus } from 'lucide-react';
+import {
+  CHANNEL_META,
+  CLIENTS_BY_ID,
+  PUBLICATION_STATUSES,
+} from '../../data/mockSchedule';
+import type {
+  PublicationItem,
+  PublicationStatus,
+} from '../../types/planner';
+import { formatShortBrDate } from '../../utils/calendar';
+
+interface KanbanViewProps {
+  publications: PublicationItem[];
+  onMoveStatus: (id: string, nextStatus: PublicationStatus) => void;
+  onEditPublication: (item: PublicationItem) => void;
+  onCreateWithStatus: (status: PublicationStatus) => void;
+}
+
+export function KanbanView({
+  publications,
+  onMoveStatus,
+  onEditPublication,
+  onCreateWithStatus,
+}: KanbanViewProps) {
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverStatus, setDragOverStatus] = useState<PublicationStatus | null>(null);
+
+  const byStatus = new Map<PublicationStatus, PublicationItem[]>();
+  for (const st of PUBLICATION_STATUSES) {
+    byStatus.set(st.id, []);
+  }
+  for (const pub of publications) {
+    const list = byStatus.get(pub.status);
+    if (list) list.push(pub);
+  }
+  for (const list of byStatus.values()) {
+    list.sort((a, b) =>
+      a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date),
+    );
+  }
+
+  return (
+    <section
+      aria-label="Kanban de publicações"
+      className="overflow-x-auto pb-2"
+    >
+      <div className="grid min-w-[1200px] grid-cols-6 gap-[12px]">
+        {PUBLICATION_STATUSES.map((column) => {
+          const cards = byStatus.get(column.id) ?? [];
+          const isDropTarget = dragOverStatus === column.id;
+
+          return (
+            <div
+              key={column.id}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (dragOverStatus !== column.id) {
+                  setDragOverStatus(column.id);
+                }
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setDragOverStatus((prev) => (prev === column.id ? null : prev));
+                }
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const droppedId = e.dataTransfer.getData('text/plain') || draggingId;
+                if (droppedId) {
+                  onMoveStatus(droppedId, column.id);
+                }
+                setDraggingId(null);
+                setDragOverStatus(null);
+              }}
+              className={[
+                'flex min-h-[580px] flex-col rounded-[12px] border p-[10px] transition-all',
+                isDropTarget
+                  ? 'border-brand-primary bg-surface-selected/80 ring-2 ring-brand-primary/20'
+                  : 'border-border-subtle bg-[#f7f4fb]',
+              ].join(' ')}
+            >
+              {/* Column Header */}
+              <div className="mb-[10px] flex items-center justify-between gap-1 px-0.5">
+                <div className="flex min-w-0 items-center gap-[5px]">
+                  <span
+                    className="h-[7px] w-[7px] shrink-0 rounded-full"
+                    style={{ backgroundColor: column.dot }}
+                    aria-hidden="true"
+                  />
+                  <h3 className="truncate text-[12px] font-bold tracking-[-0.01em] text-ink-primary">
+                    {column.label}
+                  </h3>
+                  <span
+                    className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[10.5px] font-semibold"
+                    style={{ backgroundColor: column.bg, color: column.fg }}
+                  >
+                    {cards.length}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onCreateWithStatus(column.id)}
+                  title={`Nova publicação em ${column.label}`}
+                  aria-label={`Nova publicação em ${column.label}`}
+                  className="inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[6px] text-ink-muted transition-colors hover:bg-surface hover:text-brand-primary"
+                >
+                  <Plus className="h-[13px] w-[13px]" />
+                </button>
+              </div>
+
+              {/* Cards Stack */}
+              <div className="flex flex-1 flex-col gap-[8px]">
+                {cards.length === 0 ? (
+                  <div className="flex flex-1 flex-col items-center justify-center rounded-[9px] border border-dashed border-border-subtle bg-surface/50 px-3 py-6 text-center">
+                    <p className="text-[11px] font-medium text-ink-muted">
+                      Sem publicações
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => onCreateWithStatus(column.id)}
+                      className="mt-2 inline-flex items-center gap-1 rounded-[7px] bg-surface px-2.5 py-1 text-[11px] font-semibold text-brand-primary shadow-xs transition-colors hover:bg-surface-selected"
+                    >
+                      <Plus className="h-[12px] w-[12px]" />
+                      Adicionar
+                    </button>
+                  </div>
+                ) : (
+                  cards.map((card) => {
+                    const client = CLIENTS_BY_ID[card.clientId];
+                    const channel = CHANNEL_META[card.channel];
+                    const isDragging = draggingId === card.id;
+
+                    return (
+                      <article
+                        key={card.id}
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData('text/plain', card.id);
+                          e.dataTransfer.effectAllowed = 'move';
+                          setDraggingId(card.id);
+                        }}
+                        onDragEnd={() => {
+                          setDraggingId(null);
+                          setDragOverStatus(null);
+                        }}
+                        onClick={() => onEditPublication(card)}
+                        className={[
+                          'group cursor-pointer rounded-[10px] border border-border-subtle bg-surface p-[10px] shadow-[0_1px_2px_rgba(36,28,56,0.03)] transition-all hover:border-brand-border-active hover:shadow-[0_3px_10px_rgba(98,61,197,0.08)]',
+                          isDragging ? 'scale-[0.98] opacity-50' : '',
+                        ].join(' ')}
+                      >
+                        {/* Top badges: Client + Content Tag + Drag Grip */}
+                        <div className="flex items-start justify-between gap-1.5">
+                          <div className="flex flex-wrap items-center gap-[4px]">
+                            <span
+                              className="inline-flex items-center gap-1 rounded-[6px] px-[6px] py-[2px] text-[10px] font-semibold leading-tight"
+                              style={{ backgroundColor: client.bg, color: client.fg }}
+                            >
+                              <span
+                                className="h-[5px] w-[5px] rounded-full"
+                                style={{ backgroundColor: client.fg }}
+                              />
+                              {client.shortName}
+                            </span>
+
+                            <span className="inline-flex items-center rounded-[6px] bg-track-bg px-[6px] py-[2px] text-[10px] font-semibold leading-tight text-ink-muted">
+                              {card.tag}
+                            </span>
+                          </div>
+
+                          <GripVertical
+                            className="h-[14px] w-[14px] shrink-0 text-ink-muted/40 transition-colors group-hover:text-ink-muted"
+                            aria-hidden="true"
+                          />
+                        </div>
+
+                        {/* Theme */}
+                        <h4 className="mt-[8px] line-clamp-2 text-[12.5px] font-bold leading-snug text-ink-primary">
+                          {card.theme}
+                        </h4>
+
+                        {/* Copy preview */}
+                        {card.copy && (
+                          <p className="mt-[4px] line-clamp-2 text-[11px] leading-relaxed text-ink-muted">
+                            {card.copy}
+                          </p>
+                        )}
+
+                        {/* Card Footer: Date, Time, Channel */}
+                        <div className="mt-[9px] flex items-center justify-between gap-1.5 border-t border-border-subtle/70 pt-[7px] text-[10px] font-semibold text-ink-muted">
+                          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
+                            <Calendar className="h-[10px] w-[10px] shrink-0" />
+                            <span>{formatShortBrDate(card.date)}</span>
+                            <Clock className="ml-0.5 h-[10px] w-[10px] shrink-0" />
+                            <span>{card.time}</span>
+                          </span>
+                          <span
+                            className="truncate"
+                            style={{ color: channel.fg }}
+                          >
+                            {channel.label}
+                          </span>
+                        </div>
+                      </article>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

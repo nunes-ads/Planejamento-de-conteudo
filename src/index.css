@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@theme {
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Brand & Surfaces (extracted from Painel-Social-Media.figcraft) */
+  --color-brand-primary: #623dc5;
+  --color-brand-border-active: #bca7ec;
+  --color-page-bg: #fbf9fd;
+  --color-surface: #ffffff;
+  --color-surface-selected: #f6effd;
+  --color-border-subtle: #e6e0ee;
+  --color-track-bg: #f0ebf6;
+
+  /* Typography */
+  --color-ink-primary: #241c38;
+  --color-ink-muted: #60576f;
+
+  /* Channels & Categories */
+  --color-instagram-bg: #f1e8fb;
+  --color-instagram-fg: #64379d;
+  --color-instagram-year-bg: #eee6fb;
+
+  --color-stories-bg: #fae6f0;
+  --color-stories-fg: #87345e;
+
+  --color-facebook-bg: #e5eefd;
+  --color-facebook-fg: #2356a3;
+
+  --color-gravacao-bg: #fff0d5;
+  --color-gravacao-fg: #805018;
+
+  /* Recording Units */
+  --color-unit-vicente-bg: #f0e8fc;
+  --color-unit-vicente-fg: #6040a8;
+
+  --color-unit-asa-norte-bg: #e6f1fc;
+  --color-unit-asa-norte-fg: #245680;
+
+  --color-unit-asa-sul-bg: #e2f5ed;
+  --color-unit-asa-sul-fg: #17604f;
+
+  --color-unit-m-norte-bg: #faeae4;
+  --color-unit-m-norte-fg: #8a4533;
+
+  --color-unit-ceilandia-bg: #fae6f0;
+  --color-unit-ceilandia-fg: #87345e;
+
+  --color-unit-aparecida-bg: #fff0d5;
+  --color-unit-aparecida-fg: #805018;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-page-bg);
+    color: var(--color-ink-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
