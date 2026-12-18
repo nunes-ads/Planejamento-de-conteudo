@@ -1,4 +1,11 @@
-import { MapPin, Plus, Sparkles, Video } from 'lucide-react';
+import {
+  FolderOpen,
+  Image as ImageIcon,
+  MapPin,
+  Plus,
+  Sparkles,
+  Video,
+} from 'lucide-react';
 import { SPECIAL_DATE_STYLES, getSpecialDatesForIso } from '../../data/holidays';
 import {
   CHANNEL_META,
@@ -168,6 +175,25 @@ export function DayView({
                         </div>
 
                         <div className="flex shrink-0 flex-wrap items-center gap-2 text-[12px] font-semibold">
+                          {rec.driveUrl && (
+                            <a
+                              href={rec.driveUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              title="Abrir link do Drive"
+                              className="inline-flex items-center gap-1 rounded-[6px] bg-white/80 px-2 py-[3px] text-[11px] text-brand-primary hover:bg-white"
+                            >
+                              <FolderOpen className="h-[11px] w-[11px]" />
+                              Drive
+                            </a>
+                          )}
+                          {rec.images && rec.images.length > 0 && (
+                            <span className="inline-flex items-center gap-1 rounded-[6px] bg-white/80 px-2 py-[3px] text-[11px] text-ink-muted">
+                              <ImageIcon className="h-[11px] w-[11px]" />
+                              {rec.images.length}
+                            </span>
+                          )}
                           <span style={{ color: fg }}>{client.name}</span>
                           {rec.unit && (
                             <span className="inline-flex items-center gap-1 rounded-[6px] bg-white/75 px-2 py-[3px] text-[11px] text-ink-muted">
@@ -212,6 +238,25 @@ export function DayView({
                       </div>
 
                       <div className="flex shrink-0 flex-wrap items-center gap-2 text-[12px] font-semibold">
+                        {pub.driveUrl && (
+                          <a
+                            href={pub.driveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            title="Abrir link do Drive"
+                            className="inline-flex items-center gap-1 rounded-[6px] bg-white/80 px-2 py-[3px] text-[11px] text-brand-primary hover:bg-white"
+                          >
+                            <FolderOpen className="h-[11px] w-[11px]" />
+                            Drive
+                          </a>
+                        )}
+                        {pub.images && pub.images.length > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded-[6px] bg-white/80 px-2 py-[3px] text-[11px] text-ink-muted">
+                            <ImageIcon className="h-[11px] w-[11px]" />
+                            {pub.images.length}
+                          </span>
+                        )}
                         <span style={{ color: client.fg }}>{client.name}</span>
                         <span className="text-ink-muted">· {channel.label}</span>
                         <span

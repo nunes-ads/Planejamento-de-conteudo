@@ -1,12 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CalendarDays,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   CopyPlus,
+  ExternalLink,
+  FolderOpen,
+  ImagePlus,
   Trash2,
   Video,
   X,
+  ZoomIn,
 } from 'lucide-react';
 import {
   CHANNEL_META,
@@ -19,6 +25,7 @@ import {
 import type {
   ClientId,
   MainSection,
+  MediaAttachment,
   PlannerEntry,
   PublicationItem,
   PublicationStatus,
@@ -27,6 +34,9 @@ import type {
   RecordingTag,
   SocialChannel,
 } from '../types/planner';
+import { normalizeExternalUrl, processImageFile } from '../utils/imageUpload';
+
+const MAX_IMAGES_PER_ITEM = 10;
 
 export interface DrawerDraft {
   mode: 'create' | 'edit';
@@ -77,15 +87,26 @@ export function ItemDrawer({
   const [unit, setUnit] = useState('');
   const [theme, setTheme] = useState('');
   const [copy, setCopy] = useState('');
+  const [driveUrl, setDriveUrl] = useState('');
+  const [images, setImages] = useState<MediaAttachment[]>([]);
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   useEffect(() => {
     if (!draft) return;
     setError('');
+    setUploadError('');
     setCopied(false);
     setConfirmDelete(false);
+    setIsDraggingFiles(false);
+    setLightboxIndex(null);
 
     if (draft.mode === 'edit' && draft.editingEntry) {
       if (draft.editingEntry.kind === 'publication') {
@@ -99,6 +120,8 @@ export function ItemDrawer({
         setStatus(pub.status);
         setTheme(pub.theme);
         setCopy(pub.copy);
+        setDriveUrl(pub.driveUrl ?? '');
+        setImages(pub.images ?? []);
         setUnit('');
       } else {
         const rec = draft.editingEntry.item;
@@ -110,6 +133,8 @@ export function ItemDrawer({
         setUnit(rec.unit);
         setTheme(rec.theme);
         setCopy(rec.copy);
+        setDriveUrl(rec.driveUrl ?? '');
+        setImages(rec.images ?? []);
       }
     } else {
       setKind(draft.kind);
@@ -123,22 +148,94 @@ export function ItemDrawer({
       setUnit('');
       setTheme(draft.initialTheme ?? '');
       setCopy('');
+      setDriveUrl('');
+      setImages([]);
     }
   }, [draft]);
 
   useEffect(() => {
     if (!draft) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (lightboxIndex !== null) {
+          setLightboxIndex(null);
+        } else {
+          onClose();
+        }
+      }
+      if (lightboxIndex !== null && images.length > 1) {
+        if (e.key === 'ArrowLeft') {
+          setLightboxIndex((prev) =>
+            prev === null ? null : (prev - 1 + images.length) % images.length,
+          );
+        } else if (e.key === 'ArrowRight') {
+          setLightboxIndex((prev) =>
+            prev === null ? null : (prev + 1) % images.length,
+          );
+        }
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [draft, onClose]);
+  }, [draft, onClose, lightboxIndex, images.length]);
 
   if (!draft) return null;
 
   const isEdit = draft.mode === 'edit' && Boolean(draft.editingEntry);
   const editingId = draft.editingEntry?.item.id;
+  const normalizedDriveLink = normalizeExternalUrl(driveUrl);
+
+  const handleFilesSelected = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList);
+    if (files.length === 0) return;
+
+    setUploadError('');
+    const remainingSlots = MAX_IMAGES_PER_ITEM - images.length;
+    if (remainingSlots <= 0) {
+      setUploadError(`Limite máximo de ${MAX_IMAGES_PER_ITEM} imagens por item.`);
+      return;
+    }
+
+    const toProcess = files.slice(0, remainingSlots);
+    const ignoredCount = files.length - toProcess.length;
+
+    setIsUploadingImages(true);
+    try {
+      const processed: MediaAttachment[] = [];
+      const errors: string[] = [];
+
+      for (const file of toProcess) {
+        try {
+          const item = await processImageFile(file);
+          processed.push(item);
+        } catch (err) {
+          errors.push(err instanceof Error ? err.message : `Erro em ${file.name}`);
+        }
+      }
+
+      if (processed.length > 0) {
+        setImages((prev) => [...prev, ...processed]);
+      }
+
+      if (errors.length > 0) {
+        setUploadError(errors[0]);
+      } else if (ignoredCount > 0) {
+        setUploadError(
+          `Apenas ${remainingSlots} imagem(ns) adicionada(s) — limite de ${MAX_IMAGES_PER_ITEM} por item.`,
+        );
+      }
+    } finally {
+      setIsUploadingImages(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleRemoveImage = (id: string) => {
+    setImages((prev) => prev.filter((img) => img.id !== id));
+    setUploadError('');
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,6 +244,9 @@ export function ItemDrawer({
       setError('Informe o Tema antes de salvar.');
       return;
     }
+
+    const cleanedDriveUrl = driveUrl.trim() ? normalizedDriveLink : undefined;
+    const cleanedImages = images.length > 0 ? images : undefined;
 
     if (kind === 'publication') {
       onSavePublication(
@@ -159,6 +259,8 @@ export function ItemDrawer({
           status,
           theme: trimmedTheme,
           copy: copy.trim(),
+          driveUrl: cleanedDriveUrl,
+          images: cleanedImages,
         },
         isEdit ? editingId : undefined,
       );
@@ -172,6 +274,8 @@ export function ItemDrawer({
           unit: unit.trim(),
           theme: trimmedTheme,
           copy: copy.trim(),
+          driveUrl: cleanedDriveUrl,
+          images: cleanedImages,
         },
         isEdit ? editingId : undefined,
       );
@@ -229,7 +333,7 @@ export function ItemDrawer({
       }
     >
       <div
-        className="flex h-full w-full max-w-[520px] flex-col border-l border-border-subtle bg-surface shadow-2xl"
+        className="flex h-full w-full max-w-[540px] flex-col border-l border-border-subtle bg-surface shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drawer Header */}
@@ -244,8 +348,8 @@ export function ItemDrawer({
             </h2>
             <p className="mt-0.5 text-[12px] text-ink-muted">
               {kind === 'recording'
-                ? 'Agende a captação com cliente, tag, tema e roteiro/copy.'
-                : 'Planeje o conteúdo com cliente, formato, status, tema e copy.'}
+                ? 'Agende a captação com cliente, tag, tema, roteiro, Drive e referências.'
+                : 'Planeje o conteúdo com cliente, formato, status, tema, copy, Drive e artes.'}
             </p>
           </div>
 
@@ -274,19 +378,6 @@ export function ItemDrawer({
                 <div className="grid grid-cols-2 gap-2 rounded-[11px] bg-track-bg p-[4px]">
                   <button
                     type="button"
-                    onClick={() => setKind('recording')}
-                    className={[
-                      'inline-flex h-[36px] items-center justify-center gap-2 rounded-[8px] text-[13px] transition-all',
-                      kind === 'recording'
-                        ? 'border border-border-subtle bg-surface font-bold text-brand-primary shadow-xs'
-                        : 'font-medium text-ink-muted hover:text-ink-primary',
-                    ].join(' ')}
-                  >
-                    <Video className="h-[15px] w-[15px]" />
-                    Nova Gravação
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => setKind('publication')}
                     className={[
                       'inline-flex h-[36px] items-center justify-center gap-2 rounded-[8px] text-[13px] transition-all',
@@ -297,6 +388,19 @@ export function ItemDrawer({
                   >
                     <CalendarDays className="h-[15px] w-[15px]" />
                     Nova Publicação
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setKind('recording')}
+                    className={[
+                      'inline-flex h-[36px] items-center justify-center gap-2 rounded-[8px] text-[13px] transition-all',
+                      kind === 'recording'
+                        ? 'border border-border-subtle bg-surface font-bold text-brand-primary shadow-xs'
+                        : 'font-medium text-ink-muted hover:text-ink-primary',
+                    ].join(' ')}
+                  >
+                    <Video className="h-[15px] w-[15px]" />
+                    Nova Gravação
                   </button>
                 </div>
               </div>
@@ -349,6 +453,8 @@ export function ItemDrawer({
                   Data
                 </span>
                 <input
+                  id="drawer-date"
+                  name="date"
                   type="date"
                   required
                   value={date}
@@ -362,6 +468,8 @@ export function ItemDrawer({
                   Horário
                 </span>
                 <input
+                  id="drawer-time"
+                  name="time"
                   type="time"
                   required
                   value={time}
@@ -513,6 +621,8 @@ export function ItemDrawer({
                     Unidade / Local <span className="font-normal">(opcional)</span>
                   </span>
                   <input
+                    id="drawer-unit"
+                    name="unit"
                     type="text"
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
@@ -549,6 +659,8 @@ export function ItemDrawer({
                 Tema <span className="text-[#b5467e]">*</span>
               </span>
               <input
+                id="drawer-theme"
+                name="theme"
                 type="text"
                 value={theme}
                 onChange={(e) => {
@@ -572,9 +684,12 @@ export function ItemDrawer({
             {/* Copy */}
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-[12px] font-semibold text-ink-muted">
+                <label
+                  htmlFor="drawer-copy"
+                  className="text-[12px] font-semibold text-ink-muted"
+                >
                   Copy {kind === 'recording' && <span className="font-normal">/ Roteiro</span>}
-                </span>
+                </label>
                 <button
                   type="button"
                   onClick={handleCopyText}
@@ -595,7 +710,9 @@ export function ItemDrawer({
                 </button>
               </div>
               <textarea
-                rows={5}
+                id="drawer-copy"
+                name="copy"
+                rows={4}
                 value={copy}
                 onChange={(e) => setCopy(e.target.value)}
                 placeholder={
@@ -608,6 +725,174 @@ export function ItemDrawer({
               <div className="mt-1 text-right text-[11px] text-ink-muted">
                 {copy.length} caracteres
               </div>
+            </div>
+
+            {/* Google Drive Link */}
+            <div>
+              <label
+                htmlFor="drawer-drive-url"
+                className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-ink-muted"
+              >
+                <FolderOpen className="h-[13px] w-[13px] text-brand-primary" />
+                <span>Link do Drive</span>
+                <span className="font-normal">(opcional)</span>
+              </label>
+
+              <div className="flex items-center gap-2">
+                <input
+                  id="drawer-drive-url"
+                  name="driveUrl"
+                  type="text"
+                  inputMode="url"
+                  value={driveUrl}
+                  onChange={(e) => setDriveUrl(e.target.value)}
+                  placeholder="https://drive.google.com/drive/folders/..."
+                  className="h-[38px] min-w-0 flex-1 rounded-[9px] border border-border-subtle bg-page-bg px-3 text-[13px] font-medium text-ink-primary outline-none transition-colors focus:border-brand-primary focus:bg-surface"
+                />
+
+                {normalizedDriveLink && (
+                  <a
+                    href={normalizedDriveLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-[9px] border border-brand-border-active bg-surface-selected px-3 text-[12px] font-semibold text-brand-primary transition-colors hover:bg-[#ebe0fb]"
+                  >
+                    <ExternalLink className="h-[13px] w-[13px]" />
+                    Abrir
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {/* Import Images */}
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-muted">
+                  <ImagePlus className="h-[13px] w-[13px] text-brand-primary" />
+                  <span>Importar imagens</span>
+                  <span className="font-normal">(opcional)</span>
+                </span>
+                <span className="text-[11px] font-medium text-ink-muted">
+                  {images.length}/{MAX_IMAGES_PER_ITEM}
+                </span>
+              </div>
+
+              <input
+                ref={fileInputRef}
+                id="drawer-images"
+                name="images"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => {
+                  if (e.target.files) {
+                    void handleFilesSelected(e.target.files);
+                  }
+                }}
+                className="sr-only"
+              />
+
+              {/* Dropzone / Upload Trigger */}
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingFiles(true);
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setIsDraggingFiles(false);
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingFiles(false);
+                  if (e.dataTransfer.files?.length) {
+                    void handleFilesSelected(e.dataTransfer.files);
+                  }
+                }}
+                className={[
+                  'flex cursor-pointer flex-col items-center justify-center rounded-[10px] border border-dashed px-4 py-4 text-center transition-all',
+                  isDraggingFiles
+                    ? 'border-brand-primary bg-surface-selected'
+                    : 'border-brand-border-active/80 bg-page-bg hover:border-brand-primary hover:bg-surface-selected/50',
+                ].join(' ')}
+              >
+                <div className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-surface text-brand-primary shadow-xs">
+                  <ImagePlus className="h-[17px] w-[17px]" />
+                </div>
+                <p className="mt-2 text-[12.5px] font-semibold text-ink-primary">
+                  {isUploadingImages
+                    ? 'Processando imagens...'
+                    : 'Clique para importar ou arraste imagens aqui'}
+                </p>
+                <p className="mt-0.5 text-[11px] text-ink-muted">
+                  PNG, JPG, WEBP ou GIF · múltiplas imagens (ideal para Carrossel / Referências)
+                </p>
+              </div>
+
+              {uploadError && (
+                <p className="mt-1.5 text-[11.5px] font-medium text-[#b5467e]">
+                  {uploadError}
+                </p>
+              )}
+
+              {/* Image Previews Grid */}
+              {images.length > 0 && (
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  {images.map((img, idx) => (
+                    <div
+                      key={img.id}
+                      className="group relative overflow-hidden rounded-[9px] border border-border-subtle bg-page-bg"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setLightboxIndex(idx)}
+                        className="relative block aspect-square w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-brand-primary"
+                        title={`Visualizar ${img.name}`}
+                      >
+                        <img
+                          src={img.dataUrl}
+                          alt={img.name}
+                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                        />
+                        <span className="absolute inset-0 flex items-center justify-center bg-[#241c38]/0 text-white opacity-0 transition-all group-hover:bg-[#241c38]/30 group-hover:opacity-100">
+                          <ZoomIn className="h-[18px] w-[18px]" />
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveImage(img.id)}
+                        aria-label={`Remover ${img.name}`}
+                        title="Remover imagem"
+                        className="absolute top-1.5 right-1.5 inline-flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#241c38]/75 text-white transition-colors hover:bg-[#87345e]"
+                      >
+                        <X className="h-[12px] w-[12px]" />
+                      </button>
+
+                      <div className="flex items-center justify-between gap-1 bg-surface px-2 py-1 text-[10px]">
+                        <span className="truncate font-medium text-ink-primary">
+                          {img.name}
+                        </span>
+                        {img.sizeLabel && (
+                          <span className="shrink-0 text-ink-muted">
+                            {img.sizeLabel}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -652,7 +937,8 @@ export function ItemDrawer({
               </button>
               <button
                 type="submit"
-                className="inline-flex h-[38px] items-center justify-center rounded-[10px] bg-brand-primary px-5 text-[13px] font-semibold text-white shadow-[0_2px_8px_rgba(98,61,197,0.22)] transition-colors hover:bg-[#5331ae]"
+                disabled={isUploadingImages}
+                className="inline-flex h-[38px] items-center justify-center rounded-[10px] bg-brand-primary px-5 text-[13px] font-semibold text-white shadow-[0_2px_8px_rgba(98,61,197,0.22)] transition-colors hover:bg-[#5331ae] disabled:opacity-60"
               >
                 {isEdit
                   ? 'Salvar alterações'
@@ -664,6 +950,72 @@ export function ItemDrawer({
           </div>
         </form>
       </div>
+
+      {/* Image Lightbox Preview */}
+      {lightboxIndex !== null && images[lightboxIndex] && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#140e24]/85 p-6 backdrop-blur-xs"
+          onClick={(e) => {
+            e.stopPropagation();
+            setLightboxIndex(null);
+          }}
+        >
+          <div
+            className="relative flex max-h-[90vh] max-w-[90vw] flex-col items-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={images[lightboxIndex].dataUrl}
+              alt={images[lightboxIndex].name}
+              className="max-h-[80vh] max-w-[85vw] rounded-[12px] object-contain shadow-2xl"
+            />
+            <div className="mt-3 flex items-center gap-3 rounded-full bg-white/10 px-4 py-1.5 text-[12px] font-medium text-white backdrop-blur-md">
+              <span className="max-w-[260px] truncate">
+                {images[lightboxIndex].name}
+              </span>
+              <span className="text-white/70">
+                {lightboxIndex + 1} / {images.length}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setLightboxIndex(null)}
+              aria-label="Fechar visualização"
+              className="absolute -top-3 -right-3 inline-flex h-[34px] w-[34px] items-center justify-center rounded-full bg-surface text-ink-primary shadow-lg transition-colors hover:bg-track-bg"
+            >
+              <X className="h-[18px] w-[18px]" />
+            </button>
+
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxIndex(
+                      (lightboxIndex - 1 + images.length) % images.length,
+                    )
+                  }
+                  aria-label="Imagem anterior"
+                  className="absolute top-1/2 -left-12 inline-flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-ink-primary shadow-lg transition-colors hover:bg-surface"
+                >
+                  <ChevronLeft className="h-[20px] w-[20px]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxIndex((lightboxIndex + 1) % images.length)
+                  }
+                  aria-label="Próxima imagem"
+                  className="absolute top-1/2 -right-12 inline-flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-ink-primary shadow-lg transition-colors hover:bg-surface"
+                >
+                  <ChevronRight className="h-[20px] w-[20px]" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -44,8 +44,8 @@ export function App() {
     DEFAULT_SELECTED_DATE.day,
   );
 
-  // 1st Main Tab: Gravações | 2nd Main Tab: Publicações
-  const [section, setSection] = useState<MainSection>('recordings');
+  // 1st Main Tab: Publicações (default) | 2nd Main Tab: Gravações
+  const [section, setSection] = useState<MainSection>('publications');
   const [subView, setSubView] = useState<SubViewMode>('month');
   const [activeDate, setActiveDate] = useState<Date>(initialDate);
   const [selectedDate, setSelectedDate] = useState<Date>(initialDate);

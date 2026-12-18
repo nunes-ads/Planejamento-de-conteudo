@@ -5,10 +5,10 @@ Painel visual e interativo para planejamento de **Gravações** e **Publicaçõe
 ## Funcionalidades
 
 - **Duas abas principais**:
+  - **Publicações** *(padrão)*: visualizações de `Dia`, `Semana`, `Mês`, `Ano` e **`Kanban`** com tags `Stories`, `Post`, `Post Duplo`, `Carrossel` e `Reels` e canal (`Instagram` / `Facebook`).
   - **Gravações**: visualizações de `Dia`, `Semana`, `Mês` e `Ano` com tags `Tráfego` e `Conteúdo`, além de campo opcional de Unidade/Local.
-  - **Publicações**: visualizações de `Dia`, `Semana`, `Mês`, `Ano` e **`Kanban`** com tags `Stories`, `Post`, `Post Duplo`, `Carrossel` e `Reels` e canal (`Instagram` / `Facebook`).
 - **Kanban de Status com Drag & Drop**: `Proposto`, `Em Revisão`, `Aprovado`, `Agendado`, `Publicado` e `Reprogramado`.
-- **Botão "Criar Novo" e edição rápida**: painel lateral para criar, editar, duplicar e excluir itens com campos de **Cliente**, **Data/Horário**, **Tag**, **Tema** e **Copy** (com cópia rápida).
+- **Botão "Criar Novo" e edição rápida**: painel lateral para criar, editar, duplicar e excluir itens com **Cliente**, **Data/Horário**, **Tag**, **Tema**, **Copy** (com cópia rápida), **Link do Drive** e **Importação de imagens** (com compressão e lightbox).
 - **Tags de clientes e filtros**: `Omega Super Troca`, `Omega Pneus`, `Supermercado Favorito` e `Te Levo`, além de toggle para exibir gravações no calendário de publicações.
 - **Feriados e datas comemorativas**: calendário dinâmico para qualquer ano com datas nacionais (`BR`), de Brasília (`DF`) e de Goiás (`GO`).
 - **Persistência local**: alterações salvas automaticamente no `localStorage`.

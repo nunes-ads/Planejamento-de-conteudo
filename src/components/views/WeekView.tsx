@@ -1,4 +1,11 @@
-import { MapPin, Plus, Sparkles, Video } from 'lucide-react';
+import {
+  FolderOpen,
+  Image as ImageIcon,
+  MapPin,
+  Plus,
+  Sparkles,
+  Video,
+} from 'lucide-react';
 import { SPECIAL_DATE_STYLES, getSpecialDatesForIso } from '../../data/holidays';
 import {
   CHANNEL_META,
@@ -170,6 +177,14 @@ export function WeekView({
                             {isOverlay && <Video className="h-[11px] w-[11px]" />}
                             {rec.time} · {rec.tag}
                           </span>
+                          {(rec.driveUrl || (rec.images && rec.images.length > 0)) && (
+                            <span className="inline-flex items-center gap-1 text-ink-muted">
+                              {rec.driveUrl && <FolderOpen className="h-[10px] w-[10px]" />}
+                              {rec.images && rec.images.length > 0 && (
+                                <ImageIcon className="h-[10px] w-[10px]" />
+                              )}
+                            </span>
+                          )}
                         </div>
                         <p className="line-clamp-2 text-[12px] font-bold leading-snug text-ink-primary">
                           {rec.theme}
@@ -206,8 +221,12 @@ export function WeekView({
                         >
                           {pub.time} · {pub.tag}
                         </span>
-                        <span className="shrink-0 text-[10px] font-medium text-ink-muted">
-                          {channel.label === 'Instagram' ? 'IG' : 'FB'}
+                        <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-medium text-ink-muted">
+                          {pub.driveUrl && <FolderOpen className="h-[10px] w-[10px]" />}
+                          {pub.images && pub.images.length > 0 && (
+                            <ImageIcon className="h-[10px] w-[10px]" />
+                          )}
+                          <span>{channel.label === 'Instagram' ? 'IG' : 'FB'}</span>
                         </span>
                       </div>
 

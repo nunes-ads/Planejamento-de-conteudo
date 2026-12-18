@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Calendar, Clock, GripVertical, Plus } from 'lucide-react';
+import {
+  Calendar,
+  Clock,
+  FolderOpen,
+  GripVertical,
+  Image as ImageIcon,
+  Plus,
+} from 'lucide-react';
 import {
   CHANNEL_META,
   CLIENTS_BY_ID,
@@ -178,6 +185,23 @@ export function KanbanView({
                           />
                         </div>
 
+                        {/* Image thumbnail strip (if attached) */}
+                        {card.images && card.images.length > 0 && (
+                          <div className="relative mt-[8px] overflow-hidden rounded-[7px] border border-border-subtle bg-page-bg">
+                            <img
+                              src={card.images[0].dataUrl}
+                              alt={card.images[0].name}
+                              className="h-[88px] w-full object-cover"
+                            />
+                            {card.images.length > 1 && (
+                              <span className="absolute right-1.5 bottom-1.5 inline-flex items-center gap-1 rounded-[5px] bg-[#241c38]/80 px-1.5 py-[2px] text-[9.5px] font-semibold text-white">
+                                <ImageIcon className="h-[10px] w-[10px]" />
+                                +{card.images.length - 1}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
                         {/* Theme */}
                         <h4 className="mt-[8px] line-clamp-2 text-[12.5px] font-bold leading-snug text-ink-primary">
                           {card.theme}
@@ -188,6 +212,31 @@ export function KanbanView({
                           <p className="mt-[4px] line-clamp-2 text-[11px] leading-relaxed text-ink-muted">
                             {card.copy}
                           </p>
+                        )}
+
+                        {/* Drive / Attachments row */}
+                        {(card.driveUrl || (card.images && card.images.length > 0)) && (
+                          <div className="mt-[7px] flex flex-wrap items-center gap-1.5">
+                            {card.driveUrl && (
+                              <a
+                                href={card.driveUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                title="Abrir pasta/arquivo no Google Drive"
+                                className="inline-flex items-center gap-1 rounded-[5px] bg-surface-selected px-1.5 py-[2px] text-[10px] font-semibold text-brand-primary transition-colors hover:bg-[#e7d9fb]"
+                              >
+                                <FolderOpen className="h-[10px] w-[10px]" />
+                                Drive
+                              </a>
+                            )}
+                            {card.images && card.images.length > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-[5px] bg-track-bg px-1.5 py-[2px] text-[10px] font-semibold text-ink-muted">
+                                <ImageIcon className="h-[10px] w-[10px]" />
+                                {card.images.length}
+                              </span>
+                            )}
+                          </div>
                         )}
 
                         {/* Card Footer: Date, Time, Channel */}

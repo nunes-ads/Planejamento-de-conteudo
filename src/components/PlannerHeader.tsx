@@ -69,41 +69,12 @@ export function PlannerHeader({
         </button>
       </div>
 
-      {/* Row 2: Two Main Tabs — 1st Gravações, 2nd Publicações */}
+      {/* Row 2: Two Main Tabs — 1st Publicações, 2nd Gravações */}
       <div
         role="tablist"
         aria-label="Abas principais"
         className="mt-[20px] flex items-center gap-6 border-b border-border-subtle"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={section === 'recordings'}
-          onClick={() => onChangeSection('recordings')}
-          className={[
-            'group relative inline-flex items-center gap-2 pb-[12px] text-[15px] transition-colors focus-visible:outline-2 focus-visible:outline-brand-primary',
-            section === 'recordings'
-              ? 'font-bold text-brand-primary'
-              : 'font-medium text-ink-muted hover:text-ink-primary',
-          ].join(' ')}
-        >
-          <Video className="h-[17px] w-[17px]" />
-          <span>Gravações</span>
-          <span
-            className={[
-              'inline-flex h-[20px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold',
-              section === 'recordings'
-                ? 'bg-surface-selected text-brand-primary'
-                : 'bg-track-bg text-ink-muted',
-            ].join(' ')}
-          >
-            {recordingsCount}
-          </span>
-          {section === 'recordings' && (
-            <span className="absolute right-0 bottom-[-1px] left-0 h-[2.5px] rounded-full bg-brand-primary" />
-          )}
-        </button>
-
         <button
           type="button"
           role="tab"
@@ -129,6 +100,35 @@ export function PlannerHeader({
             {publicationsCount}
           </span>
           {section === 'publications' && (
+            <span className="absolute right-0 bottom-[-1px] left-0 h-[2.5px] rounded-full bg-brand-primary" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'recordings'}
+          onClick={() => onChangeSection('recordings')}
+          className={[
+            'group relative inline-flex items-center gap-2 pb-[12px] text-[15px] transition-colors focus-visible:outline-2 focus-visible:outline-brand-primary',
+            section === 'recordings'
+              ? 'font-bold text-brand-primary'
+              : 'font-medium text-ink-muted hover:text-ink-primary',
+          ].join(' ')}
+        >
+          <Video className="h-[17px] w-[17px]" />
+          <span>Gravações</span>
+          <span
+            className={[
+              'inline-flex h-[20px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold',
+              section === 'recordings'
+                ? 'bg-surface-selected text-brand-primary'
+                : 'bg-track-bg text-ink-muted',
+            ].join(' ')}
+          >
+            {recordingsCount}
+          </span>
+          {section === 'recordings' && (
             <span className="absolute right-0 bottom-[-1px] left-0 h-[2.5px] rounded-full bg-brand-primary" />
           )}
         </button>

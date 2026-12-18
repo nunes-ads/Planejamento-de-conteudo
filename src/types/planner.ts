@@ -48,6 +48,14 @@ export interface StatusMeta {
   dot: string;
 }
 
+export interface MediaAttachment {
+  id: string;
+  name: string;
+  dataUrl: string;
+  mimeType: string;
+  sizeLabel?: string;
+}
+
 export interface PublicationItem {
   id: string;
   /** ISO local date YYYY-MM-DD */
@@ -60,6 +68,8 @@ export interface PublicationItem {
   status: PublicationStatus;
   theme: string;
   copy: string;
+  driveUrl?: string;
+  images?: MediaAttachment[];
 }
 
 export interface RecordingItem {
@@ -74,6 +84,8 @@ export interface RecordingItem {
   unit: string;
   theme: string;
   copy: string;
+  driveUrl?: string;
+  images?: MediaAttachment[];
 }
 
 export type PlannerEntry =
