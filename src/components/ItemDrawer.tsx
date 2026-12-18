@@ -21,7 +21,7 @@ import {
   PUBLICATION_TAGS,
   RECORDING_TAGS,
   SUGGESTED_UNITS,
-} from '../data/mockSchedule';
+} from '../data/plannerConfig';
 import type {
   ClientId,
   MainSection,

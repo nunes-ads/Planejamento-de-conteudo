@@ -7,8 +7,10 @@ import type {
   SyncState,
 } from '../types/planner';
 
-const PUBLICATIONS_KEY = 'painel-social-media:v1:publications';
-const RECORDINGS_KEY = 'painel-social-media:v1:recordings';
+const LEGACY_PUBLICATIONS_KEY = 'painel-social-media:v1:publications';
+const LEGACY_RECORDINGS_KEY = 'painel-social-media:v1:recordings';
+const PUBLICATIONS_KEY = 'painel-social-media:v2:publications';
+const RECORDINGS_KEY = 'painel-social-media:v2:recordings';
 
 function loadFromStorage<T>(key: string, fallback: T): T {
   try {
@@ -108,6 +110,14 @@ export function usePlannerStore() {
           'Não foi possível conectar ao banco de dados na Vercel.',
       );
       return;
+    }
+
+    // Clean up legacy demo localStorage keys from pre-database versions
+    try {
+      window.localStorage.removeItem(LEGACY_PUBLICATIONS_KEY);
+      window.localStorage.removeItem(LEGACY_RECORDINGS_KEY);
+    } catch {
+      // ignore
     }
 
     // Plain local Vite dev server (no /api routes): fall back to localStorage cleanly

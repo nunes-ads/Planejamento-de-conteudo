@@ -1,6 +1,6 @@
 import { Cloud, CloudAlert, HardDrive, Loader2 } from 'lucide-react';
 import { SPECIAL_DATE_STYLES } from '../data/holidays';
-import { CLIENTS, RECORDING_OVERLAY_STYLE } from '../data/mockSchedule';
+import { CLIENTS, RECORDING_OVERLAY_STYLE } from '../data/plannerConfig';
 import type {
   MainSection,
   StorageMode,

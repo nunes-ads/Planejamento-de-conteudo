@@ -12,7 +12,7 @@ import {
   CLIENTS_BY_ID,
   RECORDING_OVERLAY_STYLE,
   STATUS_BY_ID,
-} from '../../data/mockSchedule';
+} from '../../data/plannerConfig';
 import type {
   MainSection,
   PlannerEntry,

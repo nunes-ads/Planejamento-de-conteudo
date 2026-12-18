@@ -11,7 +11,7 @@ import {
   CHANNEL_META,
   CLIENTS_BY_ID,
   PUBLICATION_STATUSES,
-} from '../../data/mockSchedule';
+} from '../../data/plannerConfig';
 import type {
   PublicationItem,
   PublicationStatus,

@@ -1,5 +1,5 @@
 import { SPECIAL_DATE_STYLES, getSpecialDatesForYear } from '../../data/holidays';
-import { RECORDING_OVERLAY_STYLE } from '../../data/mockSchedule';
+import { RECORDING_OVERLAY_STYLE } from '../../data/plannerConfig';
 import type {
   MainSection,
   PublicationItem,

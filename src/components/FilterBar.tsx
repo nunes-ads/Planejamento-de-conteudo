@@ -4,7 +4,7 @@ import {
   PUBLICATION_STATUSES,
   PUBLICATION_TAGS,
   RECORDING_TAGS,
-} from '../data/mockSchedule';
+} from '../data/plannerConfig';
 import type {
   MainSection,
   PlannerFilters,
