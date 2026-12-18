@@ -1,5 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "fluid": true,
-  "regions": ["gru1"]
+  "regions": ["gru1"],
+  "functions": {
+    "api/cleanup-monthly-media.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "cleanup-monthly-media": {
+      "schedule": "0 3 5 * *",
+      "timezone": "America/Sao_Paulo",
+      "function": "api/cleanup-monthly-media"
+    }
+  }
 }

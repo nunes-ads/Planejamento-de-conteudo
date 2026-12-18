@@ -12,6 +12,7 @@ Painel visual e interativo para planejamento de **Gravações** e **Publicaçõe
 - **Tags de clientes e filtros**: `Omega Super Troca`, `Omega Pneus`, `Supermercado Favorito` e `Te Levo`, além de toggle para exibir gravações no calendário de publicações.
 - **Feriados e datas comemorativas**: calendário dinâmico para qualquer ano com datas nacionais (`BR`), de Brasília (`DF`) e de Goiás (`GO`).
 - **Persistência na nuvem (Vercel)**: banco **Neon Postgres** para publicações e gravações + **Vercel Blob (privado)** para imagens importadas (com fallback automático para `localStorage` ao rodar localmente via Vite).
+- **Limpeza mensal automática de mídia (Vercel Schedules)**: todo **dia 05 às 03:00 (Brasília)**, apaga apenas as imagens importadas no Blob dos cards de meses anteriores, preservando 100% dos cards (Tema, Copy, Status, Data e Link do Drive).
 
 ## Stack
 

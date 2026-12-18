@@ -13,6 +13,7 @@
     "@neondatabase/serverless": "^1.2.2",
     "@vercel/blob": "^3.0.0",
     "@vercel/functions": "^4.0.5",
+    "@vercel/schedules": "^0.1.0",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
