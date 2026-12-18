@@ -54,7 +54,11 @@ export interface MediaAttachment {
   dataUrl: string;
   mimeType: string;
   sizeLabel?: string;
+  pathname?: string;
 }
+
+export type StorageMode = 'loading' | 'cloud' | 'local';
+export type SyncState = 'idle' | 'saving' | 'error';
 
 export interface PublicationItem {
   id: string;

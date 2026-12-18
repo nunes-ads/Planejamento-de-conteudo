@@ -34,7 +34,7 @@ import type {
   RecordingTag,
   SocialChannel,
 } from '../types/planner';
-import { normalizeExternalUrl, processImageFile } from '../utils/imageUpload';
+import { normalizeExternalUrl, uploadImageAttachment } from '../utils/imageUpload';
 
 const MAX_IMAGES_PER_ITEM = 10;
 
@@ -51,6 +51,7 @@ export interface DrawerDraft {
 
 interface ItemDrawerProps {
   draft: DrawerDraft | null;
+  useCloudUpload: boolean;
   onClose: () => void;
   onSavePublication: (
     data: Omit<PublicationItem, 'id'>,
@@ -68,6 +69,7 @@ interface ItemDrawerProps {
 
 export function ItemDrawer({
   draft,
+  useCloudUpload,
   onClose,
   onSavePublication,
   onSaveRecording,
@@ -206,7 +208,7 @@ export function ItemDrawer({
 
       for (const file of toProcess) {
         try {
-          const item = await processImageFile(file);
+          const item = await uploadImageAttachment(file, useCloudUpload);
           processed.push(item);
         } catch (err) {
           errors.push(err instanceof Error ? err.message : `Erro em ${file.name}`);

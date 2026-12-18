@@ -13,6 +13,7 @@ interface PlannerHeaderProps {
   onChangeSubView: (subView: SubViewMode) => void;
   onPrevPeriod: () => void;
   onNextPeriod: () => void;
+  onGoToday: () => void;
   onToggleKanbanAllPeriods: (showAll: boolean) => void;
   onCreateNew: () => void;
 }
@@ -35,6 +36,7 @@ export function PlannerHeader({
   onChangeSubView,
   onPrevPeriod,
   onNextPeriod,
+  onGoToday,
   onToggleKanbanAllPeriods,
   onCreateNew,
 }: PlannerHeaderProps) {
@@ -154,6 +156,13 @@ export function PlannerHeader({
                 className="inline-flex h-[40px] w-[40px] items-center justify-center rounded-[12px] border border-border-subtle bg-surface text-[24px] font-medium leading-none text-brand-primary transition-colors hover:border-brand-border-active hover:bg-surface-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
                 <span className="-mt-[2px] select-none">›</span>
+              </button>
+              <button
+                type="button"
+                onClick={onGoToday}
+                className="inline-flex h-[40px] items-center justify-center rounded-[12px] border border-border-subtle bg-surface px-3 text-[13px] font-semibold text-ink-muted transition-colors hover:border-brand-border-active hover:bg-surface-selected hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+              >
+                Hoje
               </button>
             </div>
           )}

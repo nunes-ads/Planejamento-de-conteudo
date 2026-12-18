@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { FilterBar } from './components/FilterBar';
 import {
   ItemDrawer,
@@ -12,7 +13,6 @@ import { KanbanView } from './components/views/KanbanView';
 import { MonthView } from './components/views/MonthView';
 import { WeekView } from './components/views/WeekView';
 import { YearView } from './components/views/YearView';
-import { DEFAULT_SELECTED_DATE } from './data/mockSchedule';
 import { usePlannerStore } from './hooks/usePlannerStore';
 import type {
   MainSection,
@@ -37,18 +37,16 @@ const INITIAL_FILTERS: PlannerFilters = {
   showHolidays: true,
 };
 
-export function App() {
-  const initialDate = createLocalDate(
-    DEFAULT_SELECTED_DATE.year,
-    DEFAULT_SELECTED_DATE.month,
-    DEFAULT_SELECTED_DATE.day,
-  );
+function getTodayLocal(): Date {
+  const now = new Date();
+  return createLocalDate(now.getFullYear(), now.getMonth(), now.getDate());
+}
 
-  // 1st Main Tab: Publicações (default) | 2nd Main Tab: Gravações
+export function App() {
   const [section, setSection] = useState<MainSection>('publications');
   const [subView, setSubView] = useState<SubViewMode>('month');
-  const [activeDate, setActiveDate] = useState<Date>(initialDate);
-  const [selectedDate, setSelectedDate] = useState<Date>(initialDate);
+  const [activeDate, setActiveDate] = useState<Date>(() => getTodayLocal());
+  const [selectedDate, setSelectedDate] = useState<Date>(() => getTodayLocal());
   const [kanbanShowAllPeriods, setKanbanShowAllPeriods] = useState<boolean>(false);
   const [filters, setFilters] = useState<PlannerFilters>(INITIAL_FILTERS);
   const [drawerDraft, setDrawerDraft] = useState<DrawerDraft | null>(null);
@@ -56,6 +54,10 @@ export function App() {
   const {
     publications,
     recordings,
+    storageMode,
+    syncState,
+    syncError,
+    reload,
     addPublication,
     updatePublication,
     movePublicationStatus,
@@ -86,6 +88,12 @@ export function App() {
     if (subView === 'day') setSelectedDate(next);
   };
 
+  const handleGoToday = () => {
+    const today = getTodayLocal();
+    setActiveDate(today);
+    setSelectedDate(today);
+  };
+
   const handleSelectDate = (date: Date) => {
     setSelectedDate(date);
     setActiveDate(date);
@@ -102,7 +110,6 @@ export function App() {
     setSubView('month');
   };
 
-  // Filtered recordings
   const filteredRecordings = useMemo(() => {
     return recordings.filter((rec) => {
       if (filters.clientId !== 'all' && rec.clientId !== filters.clientId) {
@@ -119,7 +126,6 @@ export function App() {
     });
   }, [recordings, filters.clientId, filters.recordingTag, section]);
 
-  // Filtered publications
   const filteredPublications = useMemo(() => {
     return publications.filter((pub) => {
       if (filters.clientId !== 'all' && pub.clientId !== filters.clientId) {
@@ -141,7 +147,6 @@ export function App() {
     subView,
   ]);
 
-  // Kanban items optionally scoped to the active month
   const kanbanPublications = useMemo(() => {
     if (kanbanShowAllPeriods) return filteredPublications;
     const year = activeDate.getFullYear();
@@ -150,7 +155,6 @@ export function App() {
     return filteredPublications.filter((pub) => pub.date.startsWith(prefix));
   }, [filteredPublications, kanbanShowAllPeriods, activeDate]);
 
-  // Which recordings appear in the current calendar view
   const calendarRecordings =
     section === 'recordings'
       ? filteredRecordings
@@ -220,6 +224,7 @@ export function App() {
           onChangeSubView={setSubView}
           onPrevPeriod={handlePrevPeriod}
           onNextPeriod={handleNextPeriod}
+          onGoToday={handleGoToday}
           onToggleKanbanAllPeriods={setKanbanShowAllPeriods}
           onCreateNew={handleCreateNew}
         />
@@ -238,73 +243,108 @@ export function App() {
           }
         />
 
+        {syncError && (
+          <div
+            role="alert"
+            className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#f0c4da] bg-[#fae6f0] px-3.5 py-2 text-[12.5px] font-medium text-[#87345e]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <AlertCircle className="h-[15px] w-[15px] shrink-0" />
+              <span>{syncError}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => void reload()}
+              className="inline-flex items-center gap-1 rounded-[7px] bg-white/85 px-2.5 py-1 text-[11.5px] font-semibold text-[#87345e] transition-colors hover:bg-white"
+            >
+              <RefreshCw className="h-[12px] w-[12px]" />
+              Tentar novamente
+            </button>
+          </div>
+        )}
+
         <main className="mt-[16px]">
-          {subView === 'month' && (
-            <MonthView
-              section={section}
-              activeDate={activeDate}
-              selectedDate={selectedDate}
-              publications={filteredPublications}
-              recordings={calendarRecordings}
-              showHolidays={filters.showHolidays}
-              onSelectDate={handleSelectDate}
-              onOpenDay={handleOpenDay}
-              onEditEntry={handleEditEntry}
-              onQuickCreate={(iso, theme) => handleQuickCreate(iso, undefined, theme)}
-            />
-          )}
+          {storageMode === 'loading' ? (
+            <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-[12px] border border-border-subtle bg-surface text-ink-muted">
+              <Loader2 className="h-[24px] w-[24px] animate-spin text-brand-primary" />
+              <p className="text-[13.5px] font-medium">
+                Carregando planejamento...
+              </p>
+            </div>
+          ) : (
+            <>
+              {subView === 'month' && (
+                <MonthView
+                  section={section}
+                  activeDate={activeDate}
+                  selectedDate={selectedDate}
+                  publications={filteredPublications}
+                  recordings={calendarRecordings}
+                  showHolidays={filters.showHolidays}
+                  onSelectDate={handleSelectDate}
+                  onOpenDay={handleOpenDay}
+                  onEditEntry={handleEditEntry}
+                  onQuickCreate={(iso, theme) =>
+                    handleQuickCreate(iso, undefined, theme)
+                  }
+                />
+              )}
 
-          {subView === 'week' && (
-            <WeekView
-              section={section}
-              activeDate={activeDate}
-              selectedDate={selectedDate}
-              publications={filteredPublications}
-              recordings={calendarRecordings}
-              showHolidays={filters.showHolidays}
-              onSelectDate={handleSelectDate}
-              onOpenDay={handleOpenDay}
-              onEditEntry={handleEditEntry}
-              onQuickCreate={(iso, theme) => handleQuickCreate(iso, undefined, theme)}
-            />
-          )}
+              {subView === 'week' && (
+                <WeekView
+                  section={section}
+                  activeDate={activeDate}
+                  selectedDate={selectedDate}
+                  publications={filteredPublications}
+                  recordings={calendarRecordings}
+                  showHolidays={filters.showHolidays}
+                  onSelectDate={handleSelectDate}
+                  onOpenDay={handleOpenDay}
+                  onEditEntry={handleEditEntry}
+                  onQuickCreate={(iso, theme) =>
+                    handleQuickCreate(iso, undefined, theme)
+                  }
+                />
+              )}
 
-          {subView === 'day' && (
-            <DayView
-              section={section}
-              activeDate={activeDate}
-              publications={filteredPublications}
-              recordings={calendarRecordings}
-              showHolidays={filters.showHolidays}
-              onEditEntry={handleEditEntry}
-              onQuickCreate={(iso, time, theme) =>
-                handleQuickCreate(iso, time, theme)
-              }
-            />
-          )}
+              {subView === 'day' && (
+                <DayView
+                  section={section}
+                  activeDate={activeDate}
+                  publications={filteredPublications}
+                  recordings={calendarRecordings}
+                  showHolidays={filters.showHolidays}
+                  onEditEntry={handleEditEntry}
+                  onQuickCreate={(iso, time, theme) =>
+                    handleQuickCreate(iso, time, theme)
+                  }
+                />
+              )}
 
-          {subView === 'year' && (
-            <YearView
-              section={section}
-              activeDate={activeDate}
-              publications={filteredPublications}
-              recordings={calendarRecordings}
-              showRecordingsOverlay={filters.showRecordingsInPublications}
-              showHolidays={filters.showHolidays}
-              onSelectMonth={handleSelectMonthFromYear}
-              onSelectDay={handleOpenDay}
-            />
-          )}
+              {subView === 'year' && (
+                <YearView
+                  section={section}
+                  activeDate={activeDate}
+                  publications={filteredPublications}
+                  recordings={calendarRecordings}
+                  showRecordingsOverlay={filters.showRecordingsInPublications}
+                  showHolidays={filters.showHolidays}
+                  onSelectMonth={handleSelectMonthFromYear}
+                  onSelectDay={handleOpenDay}
+                />
+              )}
 
-          {section === 'publications' && subView === 'kanban' && (
-            <KanbanView
-              publications={kanbanPublications}
-              onMoveStatus={movePublicationStatus}
-              onEditPublication={(pub) =>
-                handleEditEntry({ kind: 'publication', item: pub })
-              }
-              onCreateWithStatus={handleCreateWithStatus}
-            />
+              {section === 'publications' && subView === 'kanban' && (
+                <KanbanView
+                  publications={kanbanPublications}
+                  onMoveStatus={movePublicationStatus}
+                  onEditPublication={(pub) =>
+                    handleEditEntry({ kind: 'publication', item: pub })
+                  }
+                  onCreateWithStatus={handleCreateWithStatus}
+                />
+              )}
+            </>
           )}
         </main>
 
@@ -313,11 +353,14 @@ export function App() {
           subView={subView}
           showRecordingsOverlay={filters.showRecordingsInPublications}
           showHolidays={filters.showHolidays}
+          storageMode={storageMode}
+          syncState={syncState}
         />
       </div>
 
       <ItemDrawer
         draft={drawerDraft}
+        useCloudUpload={storageMode === 'cloud'}
         onClose={() => setDrawerDraft(null)}
         onSavePublication={(data, editingId) => {
           if (editingId) {

@@ -11,7 +11,7 @@ Painel visual e interativo para planejamento de **Gravações** e **Publicaçõe
 - **Botão "Criar Novo" e edição rápida**: painel lateral para criar, editar, duplicar e excluir itens com **Cliente**, **Data/Horário**, **Tag**, **Tema**, **Copy** (com cópia rápida), **Link do Drive** e **Importação de imagens** (com compressão e lightbox).
 - **Tags de clientes e filtros**: `Omega Super Troca`, `Omega Pneus`, `Supermercado Favorito` e `Te Levo`, além de toggle para exibir gravações no calendário de publicações.
 - **Feriados e datas comemorativas**: calendário dinâmico para qualquer ano com datas nacionais (`BR`), de Brasília (`DF`) e de Goiás (`GO`).
-- **Persistência local**: alterações salvas automaticamente no `localStorage`.
+- **Persistência na nuvem (Vercel)**: banco **Neon Postgres** para publicações e gravações + **Vercel Blob (privado)** para imagens importadas (com fallback automático para `localStorage` ao rodar localmente via Vite).
 
 ## Stack
 
@@ -19,6 +19,7 @@ Painel visual e interativo para planejamento de **Gravações** e **Publicaçõe
 - Tailwind CSS v4
 - Lucide React
 - Inter (`@fontsource-variable/inter`)
+- Vercel Functions + Neon Serverless Postgres (`@neondatabase/serverless`) + Vercel Blob (`@vercel/blob`)
 
 ## Como rodar localmente
 

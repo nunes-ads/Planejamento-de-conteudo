@@ -1,12 +1,20 @@
+import { Cloud, CloudAlert, HardDrive, Loader2 } from 'lucide-react';
 import { SPECIAL_DATE_STYLES } from '../data/holidays';
 import { CLIENTS, RECORDING_OVERLAY_STYLE } from '../data/mockSchedule';
-import type { MainSection, SubViewMode } from '../types/planner';
+import type {
+  MainSection,
+  StorageMode,
+  SubViewMode,
+  SyncState,
+} from '../types/planner';
 
 interface PlannerFooterProps {
   section: MainSection;
   subView: SubViewMode;
   showRecordingsOverlay: boolean;
   showHolidays: boolean;
+  storageMode: StorageMode;
+  syncState: SyncState;
 }
 
 export function PlannerFooter({
@@ -14,17 +22,34 @@ export function PlannerFooter({
   subView,
   showRecordingsOverlay,
   showHolidays,
+  storageMode,
+  syncState,
 }: PlannerFooterProps) {
-  const caption =
-    section === 'recordings'
-      ? 'Calendário de gravações · salvo automaticamente no navegador'
-      : subView === 'kanban'
-        ? 'Arraste os cards entre colunas para atualizar o status · salvo no navegador'
-        : 'Calendário de publicações · salvo automaticamente no navegador';
+  const statusLabel =
+    storageMode === 'loading'
+      ? 'Conectando ao banco de dados...'
+      : storageMode === 'cloud'
+        ? syncState === 'saving'
+          ? 'Salvando no banco Vercel...'
+          : syncState === 'error'
+            ? 'Erro ao sincronizar com o banco'
+            : 'Sincronizado com banco Vercel (Neon + Blob)'
+        : 'Modo local (salvo no navegador)';
 
   return (
     <footer className="mt-[20px] flex flex-wrap items-center justify-between gap-y-3 gap-x-6 pb-[36px] text-[12px] font-medium text-ink-muted">
-      <span>{caption}</span>
+      <span className="inline-flex items-center gap-1.5">
+        {storageMode === 'loading' || syncState === 'saving' ? (
+          <Loader2 className="h-[13px] w-[13px] animate-spin text-brand-primary" />
+        ) : syncState === 'error' ? (
+          <CloudAlert className="h-[13px] w-[13px] text-[#b5467e]" />
+        ) : storageMode === 'cloud' ? (
+          <Cloud className="h-[13px] w-[13px] text-[#17604f]" />
+        ) : (
+          <HardDrive className="h-[13px] w-[13px] text-ink-muted" />
+        )}
+        <span>{statusLabel}</span>
+      </span>
 
       <ul className="flex flex-wrap items-center gap-x-[24px] gap-y-2">
         {CLIENTS.map((client) => (

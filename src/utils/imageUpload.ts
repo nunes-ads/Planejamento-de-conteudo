@@ -124,3 +124,39 @@ export function normalizeExternalUrl(raw: string): string {
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
 }
+
+/**
+ * Optimizes an image client-side and uploads it to Vercel Blob (/api/upload)
+ * when running with the Vercel backend. Falls back to the optimized data URL
+ * in local Vite-only mode.
+ */
+export async function uploadImageAttachment(
+  file: File,
+  useCloudUpload: boolean,
+): Promise<MediaAttachment> {
+  const localAttachment = await processImageFile(file);
+
+  if (!useCloudUpload) {
+    return localAttachment;
+  }
+
+  const response = await fetch('/api/upload', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(localAttachment),
+  });
+
+  if (!response.ok) {
+    let message = 'Falha ao enviar imagem para a nuvem.';
+    try {
+      const errData = (await response.json()) as { error?: string };
+      if (errData.error) message = errData.error;
+    } catch {
+      // Ignore non-JSON error body
+    }
+    throw new Error(message);
+  }
+
+  const payload = (await response.json()) as { attachment: MediaAttachment };
+  return payload.attachment;
+}
