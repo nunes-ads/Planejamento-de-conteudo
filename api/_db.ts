@@ -33,6 +33,7 @@ export interface RecordingRecord {
   time: string;
   clientId: string;
   tag: string;
+  status: string;
   unit: string;
   theme: string;
   copy: string;
@@ -104,6 +105,7 @@ export async function ensureSchema(): Promise<void> {
           time TEXT NOT NULL,
           client_id TEXT NOT NULL,
           tag TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'planejado',
           unit TEXT NOT NULL DEFAULT '',
           theme TEXT NOT NULL,
           copy TEXT NOT NULL DEFAULT '',
@@ -113,6 +115,8 @@ export async function ensureSchema(): Promise<void> {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
+
+      await sql`ALTER TABLE recordings ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'planejado'`;
     })().catch((err) => {
       schemaInitPromise = null;
       throw err;
@@ -159,6 +163,7 @@ export function mapRecordingRow(row: Record<string, unknown>): RecordingRecord {
     time: String(row.time),
     clientId: String(row.client_id),
     tag: String(row.tag),
+    status: row.status ? String(row.status) : 'planejado',
     unit: String(row.unit ?? ''),
     theme: String(row.theme),
     copy: String(row.copy ?? ''),

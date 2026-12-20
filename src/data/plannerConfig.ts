@@ -3,6 +3,7 @@ import type {
   ClientMeta,
   PublicationStatus,
   PublicationTag,
+  RecordingStatus,
   RecordingTag,
   SocialChannel,
   StatusMeta,
@@ -133,13 +134,67 @@ export const PUBLICATION_STATUSES: StatusMeta[] = [
   },
 ];
 
-export const STATUS_BY_ID: Record<PublicationStatus, StatusMeta> =
+export const STATUS_BY_ID: Record<PublicationStatus, StatusMeta<PublicationStatus>> =
   PUBLICATION_STATUSES.reduce(
     (acc, st) => {
       acc[st.id] = st;
       return acc;
     },
-    {} as Record<PublicationStatus, StatusMeta>,
+    {} as Record<PublicationStatus, StatusMeta<PublicationStatus>>,
+  );
+
+export const RECORDING_STATUSES: StatusMeta<RecordingStatus>[] = [
+  {
+    id: 'planejado',
+    label: 'Planejado',
+    bg: '#f0ebf6',
+    fg: '#60576f',
+    dot: '#7b6f91',
+  },
+  {
+    id: 'agendado',
+    label: 'Agendado',
+    bg: '#e5eefd',
+    fg: '#2356a3',
+    dot: '#2f6cc7',
+  },
+  {
+    id: 'gravado',
+    label: 'Gravado',
+    bg: '#fff0d5',
+    fg: '#805018',
+    dot: '#b8721d',
+  },
+  {
+    id: 'em-edicao',
+    label: 'Em Edição',
+    bg: '#fae6f0',
+    fg: '#87345e',
+    dot: '#b5467e',
+  },
+  {
+    id: 'aprovado',
+    label: 'Aprovado',
+    bg: '#e2f5ed',
+    fg: '#17604f',
+    dot: '#1f8a70',
+  },
+  {
+    id: 'concluido',
+    label: 'Concluído',
+    bg: '#f1e8fb',
+    fg: '#623dc5',
+    dot: '#623dc5',
+  },
+];
+
+export const RECORDING_STATUS_BY_ID: Record<RecordingStatus, StatusMeta<RecordingStatus>> =
+  RECORDING_STATUSES.reduce(
+    (acc, st) => {
+      acc[st.id] = st;
+      return acc;
+    },
+    {} as Record<RecordingStatus, StatusMeta<RecordingStatus>>,
   );
 
 export const RECORDING_OVERLAY_STYLE = {

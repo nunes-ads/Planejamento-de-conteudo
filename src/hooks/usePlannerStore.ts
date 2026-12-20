@@ -3,6 +3,7 @@ import type {
   PublicationItem,
   PublicationStatus,
   RecordingItem,
+  RecordingStatus,
   StorageMode,
   SyncState,
 } from '../types/planner';
@@ -122,7 +123,12 @@ export function usePlannerStore() {
 
     // Plain local Vite dev server (no /api routes): fall back to localStorage cleanly
     setPublications(loadFromStorage<PublicationItem[]>(PUBLICATIONS_KEY, []));
-    setRecordings(loadFromStorage<RecordingItem[]>(RECORDINGS_KEY, []));
+    setRecordings(
+      loadFromStorage<RecordingItem[]>(RECORDINGS_KEY, []).map((rec) => ({
+        ...rec,
+        status: rec.status ?? 'planejado',
+      })),
+    );
     setStorageMode('local');
     setSyncState('idle');
   }, []);
@@ -251,6 +257,10 @@ export function usePlannerStore() {
     );
   };
 
+  const moveRecordingStatus = (id: string, status: RecordingStatus) => {
+    updateRecording(id, { status });
+  };
+
   const deleteRecording = (id: string) => {
     setRecordings((prev) => prev.filter((item) => item.id !== id));
     void syncRequest(
@@ -267,6 +277,7 @@ export function usePlannerStore() {
     return addRecording({
       ...rest,
       theme: `${source.theme} (cópia)`,
+      status: 'planejado',
       images: source.images?.map((img) => ({ ...img, pathname: undefined })),
     });
   };
@@ -285,6 +296,7 @@ export function usePlannerStore() {
     duplicatePublication,
     addRecording,
     updateRecording,
+    moveRecordingStatus,
     deleteRecording,
     duplicateRecording,
   };

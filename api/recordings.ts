@@ -14,7 +14,7 @@ export async function GET(): Promise<Response> {
     await ensureSchema();
     const sql = getSql();
     const rows = await sql`
-      SELECT id, date, time, client_id, tag, unit, theme, copy, drive_url, images
+      SELECT id, date, time, client_id, tag, status, unit, theme, copy, drive_url, images
       FROM recordings
       ORDER BY date ASC, time ASC, created_at ASC
     `;
@@ -52,7 +52,7 @@ export async function POST(request: Request): Promise<Response> {
     const imagesJson = JSON.stringify(body.images ?? []);
     const rows = await sql`
       INSERT INTO recordings (
-        id, date, time, client_id, tag, unit, theme, copy, drive_url, images
+        id, date, time, client_id, tag, status, unit, theme, copy, drive_url, images
       )
       VALUES (
         ${body.id},
@@ -60,13 +60,26 @@ export async function POST(request: Request): Promise<Response> {
         ${body.time},
         ${body.clientId},
         ${body.tag},
+        ${body.status ?? 'planejado'},
         ${body.unit ?? ''},
         ${body.theme},
         ${body.copy ?? ''},
         ${body.driveUrl ?? null},
         ${imagesJson}::jsonb
       )
-      RETURNING id, date, time, client_id, tag, unit, theme, copy, drive_url, images
+      ON CONFLICT (id) DO UPDATE SET
+        date = EXCLUDED.date,
+        time = EXCLUDED.time,
+        client_id = EXCLUDED.client_id,
+        tag = EXCLUDED.tag,
+        status = EXCLUDED.status,
+        unit = EXCLUDED.unit,
+        theme = EXCLUDED.theme,
+        copy = EXCLUDED.copy,
+        drive_url = EXCLUDED.drive_url,
+        images = EXCLUDED.images,
+        updated_at = NOW()
+      RETURNING id, date, time, client_id, tag, status, unit, theme, copy, drive_url, images
     `;
 
     const recording = mapRecordingRow(rows[0] as Record<string, unknown>);
@@ -97,7 +110,7 @@ export async function PATCH(request: Request): Promise<Response> {
 
     const sql = getSql();
     const existingRows = await sql`
-      SELECT id, date, time, client_id, tag, unit, theme, copy, drive_url, images
+      SELECT id, date, time, client_id, tag, status, unit, theme, copy, drive_url, images
       FROM recordings
       WHERE id = ${body.id}
     `;
@@ -110,6 +123,7 @@ export async function PATCH(request: Request): Promise<Response> {
       ...current,
       ...body,
       id: current.id,
+      status: body.status ?? current.status ?? 'planejado',
       driveUrl: 'driveUrl' in body ? body.driveUrl : current.driveUrl,
       images: 'images' in body ? body.images : current.images,
     };
@@ -122,6 +136,7 @@ export async function PATCH(request: Request): Promise<Response> {
         time = ${next.time},
         client_id = ${next.clientId},
         tag = ${next.tag},
+        status = ${next.status},
         unit = ${next.unit},
         theme = ${next.theme},
         copy = ${next.copy},
@@ -129,7 +144,7 @@ export async function PATCH(request: Request): Promise<Response> {
         images = ${imagesJson}::jsonb,
         updated_at = NOW()
       WHERE id = ${current.id}
-      RETURNING id, date, time, client_id, tag, unit, theme, copy, drive_url, images
+      RETURNING id, date, time, client_id, tag, status, unit, theme, copy, drive_url, images
     `;
 
     const oldPaths = extractBlobPathnames(current.images);

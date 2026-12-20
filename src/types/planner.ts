@@ -2,7 +2,7 @@ export type MainSection = 'recordings' | 'publications' | 'stats';
 
 export type CalendarViewMode = 'day' | 'week' | 'month' | 'year';
 
-export type RecordingSubView = CalendarViewMode;
+export type RecordingSubView = CalendarViewMode | 'kanban';
 export type PublicationSubView = CalendarViewMode | 'kanban';
 export type SubViewMode = PublicationSubView;
 
@@ -31,6 +31,14 @@ export type PublicationStatus =
   | 'publicado'
   | 'reprogramado';
 
+export type RecordingStatus =
+  | 'planejado'
+  | 'agendado'
+  | 'gravado'
+  | 'em-edicao'
+  | 'aprovado'
+  | 'concluido';
+
 export interface ClientMeta {
   id: ClientId;
   name: string;
@@ -40,8 +48,8 @@ export interface ClientMeta {
   border: string;
 }
 
-export interface StatusMeta {
-  id: PublicationStatus;
+export interface StatusMeta<T extends string = PublicationStatus> {
+  id: T;
   label: string;
   bg: string;
   fg: string;
@@ -92,6 +100,7 @@ export interface RecordingItem {
   time: string;
   clientId: ClientId;
   tag: RecordingTag;
+  status: RecordingStatus;
   /** Optional location/unit (e.g., Vicente Pires, Asa Norte) */
   unit: string;
   theme: string;
@@ -109,6 +118,7 @@ export interface PlannerFilters {
   publicationTag: PublicationTag | 'all';
   recordingTag: RecordingTag | 'all';
   status: PublicationStatus | 'all';
+  recordingStatus: RecordingStatus | 'all';
   showRecordingsInPublications: boolean;
   showHolidays: boolean;
 }

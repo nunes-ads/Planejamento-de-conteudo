@@ -11,6 +11,7 @@ import { PlannerHeader } from './components/PlannerHeader';
 import { DayView } from './components/views/DayView';
 import { KanbanView } from './components/views/KanbanView';
 import { MonthView } from './components/views/MonthView';
+import { RecordingKanbanView } from './components/views/RecordingKanbanView';
 import { StatsView, type StatsRangeMode } from './components/views/StatsView';
 import { WeekView } from './components/views/WeekView';
 import { YearView } from './components/views/YearView';
@@ -20,6 +21,7 @@ import type {
   PlannerEntry,
   PlannerFilters,
   PublicationStatus,
+  RecordingStatus,
   SubViewMode,
 } from './types/planner';
 import {
@@ -34,6 +36,7 @@ const INITIAL_FILTERS: PlannerFilters = {
   publicationTag: 'all',
   recordingTag: 'all',
   status: 'all',
+  recordingStatus: 'all',
   showRecordingsInPublications: false,
   showHolidays: true,
 };
@@ -67,15 +70,13 @@ export function App() {
     duplicatePublication,
     addRecording,
     updateRecording,
+    moveRecordingStatus,
     deleteRecording,
     duplicateRecording,
   } = usePlannerStore();
 
   const handleChangeSection = (nextSection: MainSection) => {
     setSection(nextSection);
-    if (nextSection === 'recordings' && subView === 'kanban') {
-      setSubView('month');
-    }
   };
 
   const handlePrevPeriod = () => {
@@ -136,9 +137,24 @@ export function App() {
       ) {
         return false;
       }
+      if (
+        section === 'recordings' &&
+        subView !== 'kanban' &&
+        filters.recordingStatus !== 'all' &&
+        (rec.status ?? 'planejado') !== filters.recordingStatus
+      ) {
+        return false;
+      }
       return true;
     });
-  }, [recordings, filters.clientId, filters.recordingTag, section]);
+  }, [
+    recordings,
+    filters.clientId,
+    filters.recordingTag,
+    filters.recordingStatus,
+    section,
+    subView,
+  ]);
 
   const filteredPublications = useMemo(() => {
     return publications.filter((pub) => {
@@ -179,6 +195,14 @@ export function App() {
     return filteredPublications.filter((pub) => pub.date.startsWith(prefix));
   }, [filteredPublications, kanbanShowAllPeriods, activeDate]);
 
+  const kanbanRecordings = useMemo(() => {
+    if (kanbanShowAllPeriods) return filteredRecordings;
+    const year = activeDate.getFullYear();
+    const month = activeDate.getMonth() + 1;
+    const prefix = `${year}-${String(month).padStart(2, '0')}-`;
+    return filteredRecordings.filter((rec) => rec.date.startsWith(prefix));
+  }, [filteredRecordings, kanbanShowAllPeriods, activeDate]);
+
   const calendarRecordings =
     section === 'recordings'
       ? filteredRecordings
@@ -218,6 +242,16 @@ export function App() {
       kind: 'publication',
       initialDate: formatIsoDate(selectedDate),
       initialStatus: status,
+      initialClientId: filters.clientId !== 'all' ? filters.clientId : undefined,
+    });
+  };
+
+  const handleCreateRecordingWithStatus = (status: RecordingStatus) => {
+    setDrawerDraft({
+      mode: 'create',
+      kind: 'recording',
+      initialDate: formatIsoDate(selectedDate),
+      initialRecordingStatus: status,
       initialClientId: filters.clientId !== 'all' ? filters.clientId : undefined,
     });
   };
@@ -378,6 +412,17 @@ export function App() {
                     handleEditEntry({ kind: 'publication', item: pub })
                   }
                   onCreateWithStatus={handleCreateWithStatus}
+                />
+              )}
+
+              {section === 'recordings' && subView === 'kanban' && (
+                <RecordingKanbanView
+                  recordings={kanbanRecordings}
+                  onMoveStatus={moveRecordingStatus}
+                  onEditRecording={(rec) =>
+                    handleEditEntry({ kind: 'recording', item: rec })
+                  }
+                  onCreateWithStatus={handleCreateRecordingWithStatus}
                 />
               )}
             </>

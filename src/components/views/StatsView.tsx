@@ -331,7 +331,7 @@ export function StatsView({
       </div>
 
       {/* KPI Row */}
-      <div className="grid grid-cols-1 gap-[14px] sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-[10px] sm:gap-[14px] lg:grid-cols-5">
         <div className="rounded-[12px] border border-border-subtle bg-surface p-[16px]">
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-semibold text-ink-muted">
@@ -419,7 +419,7 @@ export function StatsView({
           </p>
         </div>
 
-        <div className="rounded-[12px] border border-border-subtle bg-surface p-[16px]">
+        <div className="col-span-2 rounded-[12px] border border-border-subtle bg-surface p-[16px] lg:col-span-1">
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-semibold text-ink-muted">
               Gravações
@@ -884,8 +884,81 @@ export function StatsView({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-left text-[12.5px]">
+          <>
+            {/* Mobile cards list (< md) */}
+            <div className="flex flex-col gap-2.5 md:hidden">
+              {visibleItems.map((pub) => {
+                const client = CLIENTS_BY_ID[pub.clientId];
+                const status = STATUS_BY_ID[pub.status];
+                const arts = getArtsCount(pub);
+                return (
+                  <button
+                    key={pub.id}
+                    type="button"
+                    onClick={() => onEditPublication(pub)}
+                    className="flex w-full flex-col gap-1.5 rounded-[10px] border border-border-subtle bg-page-bg/60 p-3 text-left transition-colors active:bg-surface-selected"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+                      <span className="text-ink-muted">
+                        {formatShortBrDate(pub.date)} · {pub.time}
+                      </span>
+                      <span
+                        className="inline-flex items-center gap-1 rounded-[5px] px-2 py-0.5 text-[10.5px]"
+                        style={{ backgroundColor: status.bg, color: status.fg }}
+                      >
+                        <span
+                          className="h-[5px] w-[5px] rounded-full"
+                          style={{ backgroundColor: status.dot }}
+                        />
+                        {status.label}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      {pub.code && (
+                        <span className="shrink-0 rounded-[5px] bg-track-bg px-1.5 py-0.5 text-[10px] font-bold text-brand-primary">
+                          {pub.code}
+                        </span>
+                      )}
+                      <span className="text-[13px] font-bold text-ink-primary">
+                        {pub.theme}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                      <span
+                        className="inline-flex items-center gap-1 rounded-[5px] px-1.5 py-0.5"
+                        style={{ backgroundColor: client.bg, color: client.fg }}
+                      >
+                        {client.shortName}
+                      </span>
+                      <span className="text-ink-muted">
+                        {pub.tag} ({arts}{' '}
+                        {pub.tag === 'Stories'
+                          ? arts === 1
+                            ? 'tela'
+                            : 'telas'
+                          : arts === 1
+                            ? 'arte'
+                            : 'artes'}
+                        )
+                      </span>
+                    </div>
+
+                    {pub.pendingNotes && (
+                      <p className="inline-flex items-start gap-1 text-[11px] text-[#805018]">
+                        <AlertTriangle className="mt-0.5 h-[11px] w-[11px] shrink-0" />
+                        <span className="line-clamp-2">{pub.pendingNotes}</span>
+                      </p>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Desktop table (md+) */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[760px] border-collapse text-left text-[12.5px]">
               <thead>
                 <tr className="border-b border-border-subtle text-[11.5px] font-semibold text-ink-muted">
                   <th className="py-2.5 pr-3">Data</th>
@@ -972,6 +1045,7 @@ export function StatsView({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </article>
     </section>

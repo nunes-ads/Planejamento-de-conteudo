@@ -72,7 +72,7 @@ export function DayView({
     >
       {/* Holiday / Commemorative Banner */}
       {specialDates.length > 0 && (
-        <div className="flex flex-col gap-2 border-b border-border-subtle bg-page-bg px-[24px] py-[12px]">
+        <div className="flex flex-col gap-2 border-b border-border-subtle bg-page-bg px-3 py-3 sm:px-[24px] sm:py-[12px]">
           {specialDates.map((sd) => {
             const style = SPECIAL_DATE_STYLES[sd.kind];
             return (
@@ -109,9 +109,9 @@ export function DayView({
       )}
 
       {/* Header Row */}
-      <div className="grid h-[47px] grid-cols-[90px_1fr] sm:grid-cols-[140px_1fr] items-center border-b border-border-subtle text-[13px] font-semibold text-ink-muted">
-        <div className="pl-[24px]">Horário</div>
-        <div className="pr-[24px]">
+      <div className="grid h-[44px] sm:h-[47px] grid-cols-[72px_1fr] sm:grid-cols-[140px_1fr] items-center border-b border-border-subtle text-[12.5px] sm:text-[13px] font-semibold text-ink-muted">
+        <div className="pl-3 sm:pl-[24px]">Horário</div>
+        <div className="pr-3 sm:pr-[24px]">
           {section === 'recordings' ? 'Gravação' : 'Atividade'}
         </div>
       </div>
@@ -123,22 +123,22 @@ export function DayView({
           return (
             <div
               key={hour}
-              className="group grid min-h-[56px] grid-cols-[90px_1fr] sm:grid-cols-[140px_1fr] items-center transition-colors hover:bg-[#fcfafe]"
+              className="group grid min-h-[54px] sm:min-h-[56px] grid-cols-[72px_1fr] sm:grid-cols-[140px_1fr] items-center transition-colors hover:bg-[#fcfafe]"
             >
-              <div className="flex items-center gap-2 pl-[24px] text-[14px] font-medium text-ink-muted">
+              <div className="flex items-center gap-1 sm:gap-2 pl-3 sm:pl-[24px] text-[12.5px] sm:text-[14px] font-medium text-ink-muted">
                 <span>{hour}</span>
                 <button
                   type="button"
                   onClick={() => onQuickCreate(iso, hour)}
                   title={`Criar às ${hour}`}
                   aria-label={`Criar item às ${hour}`}
-                  className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-[6px] text-ink-muted opacity-0 transition-all hover:bg-track-bg hover:text-brand-primary group-hover:opacity-100 focus-visible:opacity-100"
+                  className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-[6px] text-ink-muted opacity-70 transition-all hover:bg-track-bg hover:text-brand-primary sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
                 >
                   <Plus className="h-[13px] w-[13px]" />
                 </button>
               </div>
 
-              <div className="flex flex-col gap-[6px] py-[6px] pr-[20px]">
+              <div className="flex flex-col gap-[6px] py-[6px] pr-3 sm:pr-[20px]">
                 {slotEntries.map((entry) => {
                   if (entry.kind === 'recording') {
                     const rec = entry.item;

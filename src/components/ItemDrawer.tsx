@@ -19,6 +19,7 @@ import {
   CLIENTS,
   PUBLICATION_STATUSES,
   PUBLICATION_TAGS,
+  RECORDING_STATUSES,
   RECORDING_TAGS,
   SUGGESTED_UNITS,
 } from '../data/plannerConfig';
@@ -31,6 +32,7 @@ import type {
   PublicationStatus,
   PublicationTag,
   RecordingItem,
+  RecordingStatus,
   RecordingTag,
   SocialChannel,
 } from '../types/planner';
@@ -45,6 +47,7 @@ export interface DrawerDraft {
   initialDate: string;
   initialTime?: string;
   initialStatus?: PublicationStatus;
+  initialRecordingStatus?: RecordingStatus;
   initialClientId?: ClientId;
   initialTheme?: string;
 }
@@ -86,6 +89,7 @@ export function ItemDrawer({
   const [recTag, setRecTag] = useState<RecordingTag>('Conteúdo');
   const [channel, setChannel] = useState<SocialChannel>('instagram');
   const [status, setStatus] = useState<PublicationStatus>('proposto');
+  const [recordingStatus, setRecordingStatus] = useState<RecordingStatus>('planejado');
   const [unit, setUnit] = useState('');
   const [theme, setTheme] = useState('');
   const [copy, setCopy] = useState('');
@@ -140,6 +144,7 @@ export function ItemDrawer({
         setDate(rec.date);
         setTime(rec.time);
         setRecTag(rec.tag);
+        setRecordingStatus(rec.status ?? 'planejado');
         setUnit(rec.unit);
         setTheme(rec.theme);
         setCopy(rec.copy);
@@ -159,6 +164,7 @@ export function ItemDrawer({
       setRecTag('Conteúdo');
       setChannel('instagram');
       setStatus(draft.initialStatus ?? 'proposto');
+      setRecordingStatus(draft.initialRecordingStatus ?? 'planejado');
       setUnit('');
       setTheme(draft.initialTheme ?? '');
       setCopy('');
@@ -293,6 +299,7 @@ export function ItemDrawer({
           time,
           clientId,
           tag: recTag,
+          status: recordingStatus,
           unit: unit.trim(),
           theme: trimmedTheme,
           copy: copy.trim(),
@@ -359,7 +366,7 @@ export function ItemDrawer({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drawer Header */}
-        <div className="flex items-center justify-between border-b border-border-subtle px-[24px] py-[18px]">
+        <div className="flex items-center justify-between border-b border-border-subtle px-4 py-4 sm:px-[24px] sm:py-[18px]">
           <div>
             <h2 className="text-[19px] font-bold text-ink-primary">
               {isEdit
@@ -390,7 +397,7 @@ export function ItemDrawer({
           onSubmit={handleSubmit}
           className="flex flex-1 flex-col overflow-hidden"
         >
-          <div className="flex-1 space-y-[18px] overflow-y-auto px-[24px] py-[20px]">
+          <div className="flex-1 space-y-[18px] overflow-y-auto px-4 py-4 sm:px-[24px] sm:py-[20px]">
             {/* Type Switcher (create mode only) */}
             {!isEdit && (
               <div>
@@ -635,44 +642,85 @@ export function ItemDrawer({
               </>
             )}
 
-            {/* Recording-only: Optional Unit / Location */}
+            {/* Recording-only: Kanban Status & Optional Unit / Location */}
             {kind === 'recording' && (
-              <div>
-                <label className="block">
+              <>
+                <div>
                   <span className="mb-1.5 block text-[12px] font-semibold text-ink-muted">
-                    Unidade / Local <span className="font-normal">(opcional)</span>
+                    Status (Kanban)
                   </span>
-                  <input
-                    id="drawer-unit"
-                    name="unit"
-                    type="text"
-                    value={unit}
-                    onChange={(e) => setUnit(e.target.value)}
-                    placeholder="Ex: Vicente Pires, Asa Norte, Loja Matriz..."
-                    className="h-[38px] w-full rounded-[9px] border border-border-subtle bg-page-bg px-3 text-[13px] font-medium text-ink-primary outline-none transition-colors focus:border-brand-primary focus:bg-surface"
-                  />
-                </label>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {SUGGESTED_UNITS.map((suggested) => {
-                    const active = unit === suggested;
-                    return (
-                      <button
-                        key={suggested}
-                        type="button"
-                        onClick={() => setUnit(active ? '' : suggested)}
-                        className={[
-                          'rounded-[6px] border px-2 py-0.5 text-[11px] font-medium transition-colors',
-                          active
-                            ? 'border-brand-border-active bg-surface-selected text-brand-primary'
-                            : 'border-border-subtle bg-surface text-ink-muted hover:text-ink-primary',
-                        ].join(' ')}
-                      >
-                        {suggested}
-                      </button>
-                    );
-                  })}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                    {RECORDING_STATUSES.map((st) => {
+                      const active = recordingStatus === st.id;
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => setRecordingStatus(st.id)}
+                          className={[
+                            'inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border px-2.5 text-[12px] font-semibold transition-all',
+                            active
+                              ? 'shadow-xs'
+                              : 'border-border-subtle bg-surface text-ink-muted hover:text-ink-primary',
+                          ].join(' ')}
+                          style={
+                            active
+                              ? {
+                                  backgroundColor: st.bg,
+                                  color: st.fg,
+                                  borderColor: st.dot,
+                                }
+                              : undefined
+                          }
+                        >
+                          <span
+                            className="h-[6px] w-[6px] shrink-0 rounded-full"
+                            style={{ backgroundColor: st.dot }}
+                          />
+                          <span className="truncate">{st.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+
+                <div>
+                  <label className="block">
+                    <span className="mb-1.5 block text-[12px] font-semibold text-ink-muted">
+                      Unidade / Local <span className="font-normal">(opcional)</span>
+                    </span>
+                    <input
+                      id="drawer-unit"
+                      name="unit"
+                      type="text"
+                      value={unit}
+                      onChange={(e) => setUnit(e.target.value)}
+                      placeholder="Ex: Vicente Pires, Asa Norte, Loja Matriz..."
+                      className="h-[38px] w-full rounded-[9px] border border-border-subtle bg-page-bg px-3 text-[13px] font-medium text-ink-primary outline-none transition-colors focus:border-brand-primary focus:bg-surface"
+                    />
+                  </label>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {SUGGESTED_UNITS.map((suggested) => {
+                      const active = unit === suggested;
+                      return (
+                        <button
+                          key={suggested}
+                          type="button"
+                          onClick={() => setUnit(active ? '' : suggested)}
+                          className={[
+                            'rounded-[6px] border px-2 py-0.5 text-[11px] font-medium transition-colors',
+                            active
+                              ? 'border-brand-border-active bg-surface-selected text-brand-primary'
+                              : 'border-border-subtle bg-surface text-ink-muted hover:text-ink-primary',
+                          ].join(' ')}
+                        >
+                          {suggested}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
             )}
 
             {/* Theme */}
@@ -991,7 +1039,7 @@ export function ItemDrawer({
           </div>
 
           {/* Drawer Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-page-bg px-[24px] py-[14px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-page-bg px-4 py-3 sm:px-[24px] sm:py-[14px]">
             {isEdit ? (
               <div className="flex items-center gap-1.5">
                 <button
@@ -1091,7 +1139,7 @@ export function ItemDrawer({
                     )
                   }
                   aria-label="Imagem anterior"
-                  className="absolute top-1/2 -left-12 inline-flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-ink-primary shadow-lg transition-colors hover:bg-surface"
+                  className="absolute top-1/2 left-2 sm:-left-12 inline-flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-ink-primary shadow-lg transition-colors hover:bg-surface"
                 >
                   <ChevronLeft className="h-[20px] w-[20px]" />
                 </button>
@@ -1101,7 +1149,7 @@ export function ItemDrawer({
                     setLightboxIndex((lightboxIndex + 1) % images.length)
                   }
                   aria-label="Próxima imagem"
-                  className="absolute top-1/2 -right-12 inline-flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-ink-primary shadow-lg transition-colors hover:bg-surface"
+                  className="absolute top-1/2 right-2 sm:-right-12 inline-flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-ink-primary shadow-lg transition-colors hover:bg-surface"
                 >
                   <ChevronRight className="h-[20px] w-[20px]" />
                 </button>

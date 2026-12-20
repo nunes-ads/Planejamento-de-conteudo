@@ -53,9 +53,9 @@ export function KanbanView({
   return (
     <section
       aria-label="Kanban de publicações"
-      className="overflow-x-auto pb-2"
+      className="snap-x snap-mandatory overflow-x-auto pb-3"
     >
-      <div className="grid min-w-[1200px] grid-cols-6 gap-[12px]">
+      <div className="flex gap-[12px] xl:grid xl:grid-cols-6">
         {PUBLICATION_STATUSES.map((column) => {
           const cards = byStatus.get(column.id) ?? [];
           const isDropTarget = dragOverStatus === column.id;
@@ -85,7 +85,7 @@ export function KanbanView({
                 setDragOverStatus(null);
               }}
               className={[
-                'flex min-h-[580px] flex-col rounded-[12px] border p-[10px] transition-all',
+                'flex min-h-[460px] w-[82vw] max-w-[310px] shrink-0 snap-center flex-col rounded-[12px] border p-[10px] transition-all sm:w-[270px] xl:min-h-[580px] xl:w-auto xl:max-w-none',
                 isDropTarget
                   ? 'border-brand-primary bg-surface-selected/80 ring-2 ring-brand-primary/20'
                   : 'border-border-subtle bg-[#f7f4fb]',
@@ -188,7 +188,7 @@ export function KanbanView({
                           </div>
 
                           <GripVertical
-                            className="h-[14px] w-[14px] shrink-0 text-ink-muted/40 transition-colors group-hover:text-ink-muted"
+                            className="hidden h-[14px] w-[14px] shrink-0 text-ink-muted/40 transition-colors group-hover:text-ink-muted xl:block"
                             aria-hidden="true"
                           />
                         </div>
@@ -266,7 +266,7 @@ export function KanbanView({
                           </div>
                         )}
 
-                        {/* Card Footer: Date, Time, Channel */}
+                        {/* Card Footer: Date, Time, Channel + Touch status selector on mobile */}
                         <div className="mt-[9px] flex items-center justify-between gap-1.5 border-t border-border-subtle/70 pt-[7px] text-[10px] font-semibold text-ink-muted">
                           <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
                             <Calendar className="h-[10px] w-[10px] shrink-0" />
@@ -274,12 +274,30 @@ export function KanbanView({
                             <Clock className="ml-0.5 h-[10px] w-[10px] shrink-0" />
                             <span>{card.time}</span>
                           </span>
+
                           <span
-                            className="truncate"
+                            className="hidden truncate xl:inline"
                             style={{ color: channel.fg }}
                           >
                             {channel.label}
                           </span>
+
+                          <select
+                            aria-label="Alterar status da publicação"
+                            value={card.status}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => {
+                              e.stopPropagation();
+                              onMoveStatus(card.id, e.target.value as PublicationStatus);
+                            }}
+                            className="h-[22px] rounded-[5px] border border-border-subtle bg-page-bg px-1 text-[10px] font-semibold text-ink-primary outline-none xl:hidden"
+                          >
+                            {PUBLICATION_STATUSES.map((st) => (
+                              <option key={st.id} value={st.id}>
+                                {st.label}
+                              </option>
+                            ))}
+                          </select>
                         </div>
                       </article>
                     );
