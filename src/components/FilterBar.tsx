@@ -94,7 +94,7 @@ export function FilterBar({
 
       {/* Right Controls: Tag Filter, Status Filter, Recordings Overlay Toggle */}
       <div className="flex flex-wrap items-center gap-2">
-        {section === 'publications' ? (
+        {section === 'publications' && (
           <select
             aria-label="Filtrar por tag de publicação"
             value={filters.publicationTag}
@@ -113,7 +113,9 @@ export function FilterBar({
               </option>
             ))}
           </select>
-        ) : (
+        )}
+
+        {section === 'recordings' && (
           <select
             aria-label="Filtrar por tag de gravação"
             value={filters.recordingTag}
@@ -178,7 +180,7 @@ export function FilterBar({
           </>
         )}
 
-        {subView !== 'kanban' && (
+        {section !== 'stats' && subView !== 'kanban' && (
           <button
             type="button"
             role="switch"

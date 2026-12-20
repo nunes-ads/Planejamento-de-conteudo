@@ -1,6 +1,7 @@
-import { CalendarDays, Kanban, Plus, Video } from 'lucide-react';
+import { BarChart3, CalendarDays, Kanban, Plus, Video } from 'lucide-react';
 import type { MainSection, SubViewMode } from '../types/planner';
 import { formatPeriodLabel } from '../utils/calendar';
+import type { StatsRangeMode } from './views/StatsView';
 
 interface PlannerHeaderProps {
   section: MainSection;
@@ -9,6 +10,7 @@ interface PlannerHeaderProps {
   recordingsCount: number;
   publicationsCount: number;
   kanbanShowAllPeriods: boolean;
+  statsRangeMode: StatsRangeMode;
   onChangeSection: (section: MainSection) => void;
   onChangeSubView: (subView: SubViewMode) => void;
   onPrevPeriod: () => void;
@@ -32,6 +34,7 @@ export function PlannerHeader({
   recordingsCount,
   publicationsCount,
   kanbanShowAllPeriods,
+  statsRangeMode,
   onChangeSection,
   onChangeSubView,
   onPrevPeriod,
@@ -40,13 +43,21 @@ export function PlannerHeader({
   onToggleKanbanAllPeriods,
   onCreateNew,
 }: PlannerHeaderProps) {
-  const periodLabel = formatPeriodLabel(subView, activeDate);
+  const isStats = section === 'stats';
+  const effectiveLabelView: SubViewMode = isStats
+    ? statsRangeMode === 'year'
+      ? 'year'
+      : 'month'
+    : subView;
+  const periodLabel = formatPeriodLabel(effectiveLabelView, activeDate);
   const subTabs =
     section === 'publications'
       ? [...BASE_SUB_TABS, { id: 'kanban' as const, label: 'Kanban' }]
       : BASE_SUB_TABS;
 
   const isKanban = section === 'publications' && subView === 'kanban';
+  const hidePeriodArrows =
+    (isKanban && kanbanShowAllPeriods) || (isStats && statsRangeMode === 'all');
 
   return (
     <header className="w-full">
@@ -134,12 +145,31 @@ export function PlannerHeader({
             <span className="absolute right-0 bottom-[-1px] left-0 h-[2.5px] rounded-full bg-brand-primary" />
           )}
         </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'stats'}
+          onClick={() => onChangeSection('stats')}
+          className={[
+            'group relative inline-flex items-center gap-2 pb-[12px] text-[15px] transition-colors focus-visible:outline-2 focus-visible:outline-brand-primary',
+            section === 'stats'
+              ? 'font-bold text-brand-primary'
+              : 'font-medium text-ink-muted hover:text-ink-primary',
+          ].join(' ')}
+        >
+          <BarChart3 className="h-[17px] w-[17px]" />
+          <span>Estatísticas</span>
+          {section === 'stats' && (
+            <span className="absolute right-0 bottom-[-1px] left-0 h-[2.5px] rounded-full bg-brand-primary" />
+          )}
+        </button>
       </div>
 
       {/* Row 3: Period Controls & Sub-tabs (Dia / Semana / Mês / Ano / Kanban) */}
       <div className="mt-[20px] flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          {(!isKanban || !kanbanShowAllPeriods) && (
+          {!hidePeriodArrows && (
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -168,7 +198,9 @@ export function PlannerHeader({
           )}
 
           <h2 className="ml-[6px] text-[22px] sm:text-[26px] font-bold leading-[1.2] tracking-[-0.015em] text-ink-primary">
-            {isKanban && kanbanShowAllPeriods ? 'Todos os períodos' : periodLabel}
+            {(isKanban && kanbanShowAllPeriods) || (isStats && statsRangeMode === 'all')
+              ? 'Todos os períodos'
+              : periodLabel}
           </h2>
 
           {isKanban && (
@@ -201,36 +233,38 @@ export function PlannerHeader({
           )}
         </div>
 
-        {/* Sub-tabs Segmented Control */}
-        <nav
-          aria-label="Subabas de visualização"
-          className="inline-flex max-w-full overflow-x-auto rounded-[11px] bg-track-bg p-[4px]"
-        >
-          <div className="inline-flex items-center gap-[2px]">
-            {subTabs.map((tab) => {
-              const isActive = subView === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => onChangeSubView(tab.id)}
-                  className={[
-                    'inline-flex h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-[8px] px-4 text-[14px] transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-primary',
-                    tab.id === 'kanban' ? 'min-w-[104px]' : 'min-w-[82px]',
-                    isActive
-                      ? 'border border-border-subtle bg-surface font-bold text-brand-primary shadow-[0_1px_2px_rgba(36,28,56,0.04)]'
-                      : 'border border-transparent font-medium text-ink-muted hover:text-ink-primary',
-                  ].join(' ')}
-                >
-                  {tab.id === 'kanban' && <Kanban className="h-[14px] w-[14px]" />}
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
+        {/* Sub-tabs Segmented Control (hidden in Estatísticas) */}
+        {!isStats && (
+          <nav
+            aria-label="Subabas de visualização"
+            className="inline-flex max-w-full overflow-x-auto rounded-[11px] bg-track-bg p-[4px]"
+          >
+            <div className="inline-flex items-center gap-[2px]">
+              {subTabs.map((tab) => {
+                const isActive = subView === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => onChangeSubView(tab.id)}
+                    className={[
+                      'inline-flex h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-[8px] px-4 text-[14px] transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-primary',
+                      tab.id === 'kanban' ? 'min-w-[104px]' : 'min-w-[82px]',
+                      isActive
+                        ? 'border border-border-subtle bg-surface font-bold text-brand-primary shadow-[0_1px_2px_rgba(36,28,56,0.04)]'
+                        : 'border border-transparent font-medium text-ink-muted hover:text-ink-primary',
+                    ].join(' ')}
+                  >
+                    {tab.id === 'kanban' && <Kanban className="h-[14px] w-[14px]" />}
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        )}
       </div>
     </header>
   );

@@ -14,7 +14,7 @@ export async function GET(): Promise<Response> {
     await ensureSchema();
     const sql = getSql();
     const rows = await sql`
-      SELECT id, date, time, client_id, tag, channel, status, theme, copy, drive_url, images
+      SELECT id, date, time, client_id, tag, channel, status, theme, copy, code, arts_count, art_direction, pending_notes, drive_url, images
       FROM publications
       ORDER BY date ASC, time ASC, created_at ASC
     `;
@@ -50,9 +50,13 @@ export async function POST(request: Request): Promise<Response> {
 
     const sql = getSql();
     const imagesJson = JSON.stringify(body.images ?? []);
+    const artsCount =
+      typeof body.artsCount === 'number' && Number.isFinite(body.artsCount) && body.artsCount >= 1
+        ? Math.round(body.artsCount)
+        : 1;
     const rows = await sql`
       INSERT INTO publications (
-        id, date, time, client_id, tag, channel, status, theme, copy, drive_url, images
+        id, date, time, client_id, tag, channel, status, theme, copy, code, arts_count, art_direction, pending_notes, drive_url, images
       )
       VALUES (
         ${body.id},
@@ -64,10 +68,30 @@ export async function POST(request: Request): Promise<Response> {
         ${body.status ?? 'proposto'},
         ${body.theme},
         ${body.copy ?? ''},
+        ${body.code ?? null},
+        ${artsCount},
+        ${body.artDirection ?? null},
+        ${body.pendingNotes ?? null},
         ${body.driveUrl ?? null},
         ${imagesJson}::jsonb
       )
-      RETURNING id, date, time, client_id, tag, channel, status, theme, copy, drive_url, images
+      ON CONFLICT (id) DO UPDATE SET
+        date = EXCLUDED.date,
+        time = EXCLUDED.time,
+        client_id = EXCLUDED.client_id,
+        tag = EXCLUDED.tag,
+        channel = EXCLUDED.channel,
+        status = EXCLUDED.status,
+        theme = EXCLUDED.theme,
+        copy = EXCLUDED.copy,
+        code = EXCLUDED.code,
+        arts_count = EXCLUDED.arts_count,
+        art_direction = EXCLUDED.art_direction,
+        pending_notes = EXCLUDED.pending_notes,
+        drive_url = EXCLUDED.drive_url,
+        images = EXCLUDED.images,
+        updated_at = NOW()
+      RETURNING id, date, time, client_id, tag, channel, status, theme, copy, code, arts_count, art_direction, pending_notes, drive_url, images
     `;
 
     const publication = mapPublicationRow(rows[0] as Record<string, unknown>);
@@ -98,7 +122,7 @@ export async function PATCH(request: Request): Promise<Response> {
 
     const sql = getSql();
     const existingRows = await sql`
-      SELECT id, date, time, client_id, tag, channel, status, theme, copy, drive_url, images
+      SELECT id, date, time, client_id, tag, channel, status, theme, copy, code, arts_count, art_direction, pending_notes, drive_url, images
       FROM publications
       WHERE id = ${body.id}
     `;
@@ -111,6 +135,13 @@ export async function PATCH(request: Request): Promise<Response> {
       ...current,
       ...body,
       id: current.id,
+      code: 'code' in body ? body.code : current.code,
+      artsCount:
+        typeof body.artsCount === 'number' && Number.isFinite(body.artsCount) && body.artsCount >= 1
+          ? Math.round(body.artsCount)
+          : current.artsCount ?? 1,
+      artDirection: 'artDirection' in body ? body.artDirection : current.artDirection,
+      pendingNotes: 'pendingNotes' in body ? body.pendingNotes : current.pendingNotes,
       driveUrl: 'driveUrl' in body ? body.driveUrl : current.driveUrl,
       images: 'images' in body ? body.images : current.images,
     };
@@ -127,11 +158,15 @@ export async function PATCH(request: Request): Promise<Response> {
         status = ${next.status},
         theme = ${next.theme},
         copy = ${next.copy},
+        code = ${next.code ?? null},
+        arts_count = ${next.artsCount ?? 1},
+        art_direction = ${next.artDirection ?? null},
+        pending_notes = ${next.pendingNotes ?? null},
         drive_url = ${next.driveUrl ?? null},
         images = ${imagesJson}::jsonb,
         updated_at = NOW()
       WHERE id = ${current.id}
-      RETURNING id, date, time, client_id, tag, channel, status, theme, copy, drive_url, images
+      RETURNING id, date, time, client_id, tag, channel, status, theme, copy, code, arts_count, art_direction, pending_notes, drive_url, images
     `;
 
     // Clean up any removed private blobs in background

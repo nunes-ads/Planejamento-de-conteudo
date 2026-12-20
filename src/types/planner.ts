@@ -1,4 +1,4 @@
-export type MainSection = 'recordings' | 'publications';
+export type MainSection = 'recordings' | 'publications' | 'stats';
 
 export type CalendarViewMode = 'day' | 'week' | 'month' | 'year';
 
@@ -72,6 +72,14 @@ export interface PublicationItem {
   status: PublicationStatus;
   theme: string;
   copy: string;
+  /** Optional editorial code (e.g., O01, O01S) */
+  code?: string;
+  /** Number of visual slides/arts/screens (defaults to 1) */
+  artsCount?: number;
+  /** Art direction / visual briefing */
+  artDirection?: string;
+  /** Pending items / approvals / references */
+  pendingNotes?: string;
   driveUrl?: string;
   images?: MediaAttachment[];
 }

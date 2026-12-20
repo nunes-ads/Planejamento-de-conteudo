@@ -19,6 +19,10 @@ export interface PublicationRecord {
   status: string;
   theme: string;
   copy: string;
+  code?: string;
+  artsCount?: number;
+  artDirection?: string;
+  pendingNotes?: string;
   driveUrl?: string;
   images?: MediaAttachmentRecord[];
 }
@@ -76,12 +80,22 @@ export async function ensureSchema(): Promise<void> {
           status TEXT NOT NULL,
           theme TEXT NOT NULL,
           copy TEXT NOT NULL DEFAULT '',
+          code TEXT,
+          arts_count INTEGER NOT NULL DEFAULT 1,
+          art_direction TEXT,
+          pending_notes TEXT,
           drive_url TEXT,
           images JSONB NOT NULL DEFAULT '[]'::jsonb,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
+
+      // Safe idempotent schema migration for existing deployments
+      await sql`ALTER TABLE publications ADD COLUMN IF NOT EXISTS code TEXT`;
+      await sql`ALTER TABLE publications ADD COLUMN IF NOT EXISTS arts_count INTEGER NOT NULL DEFAULT 1`;
+      await sql`ALTER TABLE publications ADD COLUMN IF NOT EXISTS art_direction TEXT`;
+      await sql`ALTER TABLE publications ADD COLUMN IF NOT EXISTS pending_notes TEXT`;
 
       await sql`
         CREATE TABLE IF NOT EXISTS recordings (
@@ -118,6 +132,7 @@ function parseImages(raw: unknown): MediaAttachmentRecord[] | undefined {
 }
 
 export function mapPublicationRow(row: Record<string, unknown>): PublicationRecord {
+  const parsedArts = Number(row.arts_count);
   return {
     id: String(row.id),
     date: String(row.date),
@@ -128,6 +143,10 @@ export function mapPublicationRow(row: Record<string, unknown>): PublicationReco
     status: String(row.status),
     theme: String(row.theme),
     copy: String(row.copy ?? ''),
+    code: row.code ? String(row.code) : undefined,
+    artsCount: Number.isFinite(parsedArts) && parsedArts > 0 ? parsedArts : 1,
+    artDirection: row.art_direction ? String(row.art_direction) : undefined,
+    pendingNotes: row.pending_notes ? String(row.pending_notes) : undefined,
     driveUrl: row.drive_url ? String(row.drive_url) : undefined,
     images: parseImages(row.images),
   };

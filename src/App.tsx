@@ -11,6 +11,7 @@ import { PlannerHeader } from './components/PlannerHeader';
 import { DayView } from './components/views/DayView';
 import { KanbanView } from './components/views/KanbanView';
 import { MonthView } from './components/views/MonthView';
+import { StatsView, type StatsRangeMode } from './components/views/StatsView';
 import { WeekView } from './components/views/WeekView';
 import { YearView } from './components/views/YearView';
 import { usePlannerStore } from './hooks/usePlannerStore';
@@ -48,6 +49,7 @@ export function App() {
   const [activeDate, setActiveDate] = useState<Date>(() => getTodayLocal());
   const [selectedDate, setSelectedDate] = useState<Date>(() => getTodayLocal());
   const [kanbanShowAllPeriods, setKanbanShowAllPeriods] = useState<boolean>(false);
+  const [statsRangeMode, setStatsRangeMode] = useState<StatsRangeMode>('month');
   const [filters, setFilters] = useState<PlannerFilters>(INITIAL_FILTERS);
   const [drawerDraft, setDrawerDraft] = useState<DrawerDraft | null>(null);
 
@@ -77,15 +79,27 @@ export function App() {
   };
 
   const handlePrevPeriod = () => {
-    const next = stepPeriod(subView, activeDate, -1);
+    const stepTarget: SubViewMode =
+      section === 'stats'
+        ? statsRangeMode === 'year'
+          ? 'year'
+          : 'month'
+        : subView;
+    const next = stepPeriod(stepTarget, activeDate, -1);
     setActiveDate(next);
-    if (subView === 'day') setSelectedDate(next);
+    if (section !== 'stats' && subView === 'day') setSelectedDate(next);
   };
 
   const handleNextPeriod = () => {
-    const next = stepPeriod(subView, activeDate, 1);
+    const stepTarget: SubViewMode =
+      section === 'stats'
+        ? statsRangeMode === 'year'
+          ? 'year'
+          : 'month'
+        : subView;
+    const next = stepPeriod(stepTarget, activeDate, 1);
     setActiveDate(next);
-    if (subView === 'day') setSelectedDate(next);
+    if (section !== 'stats' && subView === 'day') setSelectedDate(next);
   };
 
   const handleGoToday = () => {
@@ -131,10 +145,19 @@ export function App() {
       if (filters.clientId !== 'all' && pub.clientId !== filters.clientId) {
         return false;
       }
-      if (filters.publicationTag !== 'all' && pub.tag !== filters.publicationTag) {
+      if (
+        section === 'publications' &&
+        filters.publicationTag !== 'all' &&
+        pub.tag !== filters.publicationTag
+      ) {
         return false;
       }
-      if (subView !== 'kanban' && filters.status !== 'all' && pub.status !== filters.status) {
+      if (
+        section === 'publications' &&
+        subView !== 'kanban' &&
+        filters.status !== 'all' &&
+        pub.status !== filters.status
+      ) {
         return false;
       }
       return true;
@@ -144,6 +167,7 @@ export function App() {
     filters.clientId,
     filters.publicationTag,
     filters.status,
+    section,
     subView,
   ]);
 
@@ -220,6 +244,7 @@ export function App() {
           recordingsCount={filteredRecordings.length}
           publicationsCount={filteredPublications.length}
           kanbanShowAllPeriods={kanbanShowAllPeriods}
+          statsRangeMode={statsRangeMode}
           onChangeSection={handleChangeSection}
           onChangeSubView={setSubView}
           onPrevPeriod={handlePrevPeriod}
@@ -271,6 +296,17 @@ export function App() {
                 Carregando planejamento...
               </p>
             </div>
+          ) : section === 'stats' ? (
+            <StatsView
+              activeDate={activeDate}
+              rangeMode={statsRangeMode}
+              publications={filteredPublications}
+              recordings={filteredRecordings}
+              onChangeRangeMode={setStatsRangeMode}
+              onEditPublication={(pub) =>
+                handleEditEntry({ kind: 'publication', item: pub })
+              }
+            />
           ) : (
             <>
               {subView === 'month' && (

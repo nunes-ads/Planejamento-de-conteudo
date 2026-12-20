@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import {
+  AlertTriangle,
   Calendar,
   Clock,
   FolderOpen,
   GripVertical,
   Image as ImageIcon,
+  Layers,
   Plus,
 } from 'lucide-react';
 import {
@@ -177,6 +179,12 @@ export function KanbanView({
                             <span className="inline-flex items-center rounded-[6px] bg-track-bg px-[6px] py-[2px] text-[10px] font-semibold leading-tight text-ink-muted">
                               {card.tag}
                             </span>
+
+                            {card.code && (
+                              <span className="inline-flex items-center rounded-[6px] bg-surface-selected px-[5px] py-[2px] text-[9.5px] font-bold leading-tight text-brand-primary">
+                                {card.code}
+                              </span>
+                            )}
                           </div>
 
                           <GripVertical
@@ -214,9 +222,28 @@ export function KanbanView({
                           </p>
                         )}
 
-                        {/* Drive / Attachments row */}
-                        {(card.driveUrl || (card.images && card.images.length > 0)) && (
+                        {/* Drive / Attachments / Editorial Badges row */}
+                        {(card.driveUrl ||
+                          (card.images && card.images.length > 0) ||
+                          (card.artsCount && card.artsCount > 1) ||
+                          card.pendingNotes) && (
                           <div className="mt-[7px] flex flex-wrap items-center gap-1.5">
+                            {card.artsCount && card.artsCount > 1 && (
+                              <span className="inline-flex items-center gap-1 rounded-[5px] bg-track-bg px-1.5 py-[2px] text-[10px] font-semibold text-ink-muted">
+                                <Layers className="h-[10px] w-[10px]" />
+                                {card.artsCount}{' '}
+                                {card.tag === 'Stories' ? 'telas' : 'artes'}
+                              </span>
+                            )}
+                            {card.pendingNotes && card.status !== 'publicado' && (
+                              <span
+                                title={card.pendingNotes}
+                                className="inline-flex items-center gap-1 rounded-[5px] bg-[#fff0d5] px-1.5 py-[2px] text-[10px] font-semibold text-[#805018]"
+                              >
+                                <AlertTriangle className="h-[10px] w-[10px]" />
+                                Pendência
+                              </span>
+                            )}
                             {card.driveUrl && (
                               <a
                                 href={card.driveUrl}

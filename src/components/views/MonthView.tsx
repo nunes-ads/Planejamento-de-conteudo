@@ -227,7 +227,8 @@ export function MonthView({
                             title={`Status: ${status.label}`}
                           />
                           <span className="truncate text-[10px] font-semibold leading-tight">
-                            {pub.time} {pub.tag} · {pub.theme}
+                            {pub.time} {pub.code ? `${pub.code} · ` : `${pub.tag} · `}
+                            {pub.theme}
                           </span>
                         </button>
                       );

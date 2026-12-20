@@ -72,7 +72,7 @@ export function PlannerFooter({
             <span>Gravação</span>
           </li>
         )}
-        {showHolidays && subView !== 'kanban' && (
+        {showHolidays && section !== 'stats' && subView !== 'kanban' && (
           <>
             <li className="inline-flex items-center gap-[6px]">
               <span

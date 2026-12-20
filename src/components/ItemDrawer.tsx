@@ -89,6 +89,10 @@ export function ItemDrawer({
   const [unit, setUnit] = useState('');
   const [theme, setTheme] = useState('');
   const [copy, setCopy] = useState('');
+  const [code, setCode] = useState('');
+  const [artsCount, setArtsCount] = useState(1);
+  const [artDirection, setArtDirection] = useState('');
+  const [pendingNotes, setPendingNotes] = useState('');
   const [driveUrl, setDriveUrl] = useState('');
   const [images, setImages] = useState<MediaAttachment[]>([]);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
@@ -122,6 +126,10 @@ export function ItemDrawer({
         setStatus(pub.status);
         setTheme(pub.theme);
         setCopy(pub.copy);
+        setCode(pub.code ?? '');
+        setArtsCount(pub.artsCount ?? 1);
+        setArtDirection(pub.artDirection ?? '');
+        setPendingNotes(pub.pendingNotes ?? '');
         setDriveUrl(pub.driveUrl ?? '');
         setImages(pub.images ?? []);
         setUnit('');
@@ -135,6 +143,10 @@ export function ItemDrawer({
         setUnit(rec.unit);
         setTheme(rec.theme);
         setCopy(rec.copy);
+        setCode('');
+        setArtsCount(1);
+        setArtDirection('');
+        setPendingNotes('');
         setDriveUrl(rec.driveUrl ?? '');
         setImages(rec.images ?? []);
       }
@@ -150,6 +162,10 @@ export function ItemDrawer({
       setUnit('');
       setTheme(draft.initialTheme ?? '');
       setCopy('');
+      setCode('');
+      setArtsCount(1);
+      setArtDirection('');
+      setPendingNotes('');
       setDriveUrl('');
       setImages([]);
     }
@@ -261,6 +277,10 @@ export function ItemDrawer({
           status,
           theme: trimmedTheme,
           copy: copy.trim(),
+          code: code.trim() || undefined,
+          artsCount: Number.isFinite(artsCount) && artsCount >= 1 ? Math.round(artsCount) : 1,
+          artDirection: artDirection.trim() || undefined,
+          pendingNotes: pendingNotes.trim() || undefined,
           driveUrl: cleanedDriveUrl,
           images: cleanedImages,
         },
@@ -728,6 +748,78 @@ export function ItemDrawer({
                 {copy.length} caracteres
               </div>
             </div>
+
+            {/* Editorial Metadata (Publication-only: Code, Arts Count, Art Direction, Pending Notes) */}
+            {kind === 'publication' && (
+              <div className="space-y-3 rounded-[10px] border border-border-subtle bg-page-bg/70 p-3.5">
+                <span className="block text-[11.5px] font-bold uppercase tracking-wide text-ink-muted">
+                  Detalhes de produção (opcional)
+                </span>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="mb-1 block text-[11.5px] font-semibold text-ink-muted">
+                      Código da peça
+                    </span>
+                    <input
+                      id="drawer-code"
+                      name="code"
+                      type="text"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                      placeholder="Ex: O01, O01S"
+                      className="h-[34px] w-full rounded-[8px] border border-border-subtle bg-surface px-2.5 text-[12.5px] font-medium text-ink-primary outline-none focus:border-brand-primary"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="mb-1 block text-[11.5px] font-semibold text-ink-muted">
+                      {pubTag === 'Stories' ? 'Telas de stories' : 'Qtd. de artes'}
+                    </span>
+                    <input
+                      id="drawer-arts-count"
+                      name="artsCount"
+                      type="number"
+                      min={1}
+                      max={30}
+                      value={artsCount}
+                      onChange={(e) => setArtsCount(Math.max(1, Number(e.target.value) || 1))}
+                      className="h-[34px] w-full rounded-[8px] border border-border-subtle bg-surface px-2.5 text-[12.5px] font-medium text-ink-primary outline-none focus:border-brand-primary"
+                    />
+                  </label>
+                </div>
+
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-muted">
+                    Direção de arte
+                  </span>
+                  <textarea
+                    id="drawer-art-direction"
+                    name="artDirection"
+                    rows={2}
+                    value={artDirection}
+                    onChange={(e) => setArtDirection(e.target.value)}
+                    placeholder="Referências visuais, cores, enquadramento, orientações de design..."
+                    className="w-full resize-y rounded-[8px] border border-border-subtle bg-surface p-2.5 text-[12.5px] leading-relaxed text-ink-primary outline-none focus:border-brand-primary"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-muted">
+                    Pendências / Dependências
+                  </span>
+                  <textarea
+                    id="drawer-pending-notes"
+                    name="pendingNotes"
+                    rows={2}
+                    value={pendingNotes}
+                    onChange={(e) => setPendingNotes(e.target.value)}
+                    placeholder="Validações pendentes, aprovações, fotos ou contatos a confirmar..."
+                    className="w-full resize-y rounded-[8px] border border-border-subtle bg-surface p-2.5 text-[12.5px] leading-relaxed text-ink-primary outline-none focus:border-brand-primary"
+                  />
+                </label>
+              </div>
+            )}
 
             {/* Google Drive Link */}
             <div>
